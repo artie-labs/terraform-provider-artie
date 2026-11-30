@@ -6,4 +6,7 @@ terraform import artie_connector.my_connector <connector_uuid>
 
 # Then print the state and copy it into your terraform config file
 # (be sure to remove all read-only fields, like `uuid`):
-terraform state show artie_connector.my_connector 
+terraform state show artie_connector.my_connector
+
+# Secrets are imported as `********`, so set each one in your config yourself, or use its `_wo` attribute to keep it out
+# of state. The first apply sends them to Artie. A secret you leave out is planned for removal, so check that plan.

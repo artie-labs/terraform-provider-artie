@@ -28,7 +28,8 @@ func TestConnectorAPIModelRoundTrip(t *testing.T) {
 		"isValid": true
 	}`), &apiConnector))
 
-	connector, diags := ConnectorFromAPIModel(apiConnector, Connector{})
+	prior := Connector{Type: types.StringValue("postgresql"), PostgresConfig: &PostgresSharedConfig{Password: types.StringValue("secret")}}
+	connector, diags := ConnectorFromAPIModel(apiConnector, prior)
 	require.False(t, diags.HasError(), diags)
 	{
 		// Response fields and untyped sharedConfig land in the Terraform model
@@ -92,6 +93,36 @@ func TestConnectorFromAPIModelKeepsMaskedSecrets(t *testing.T) {
 	require.NotNil(t, connector.SnowflakeConfig)
 	assert.Equal(t, "real-key", connector.SnowflakeConfig.PrivateKey.ValueString())
 	assert.Equal(t, "https://acme.snowflakecomputing.com", connector.SnowflakeConfig.AccountURL.ValueString())
+}
+
+func TestConnectorFromAPIModelImportMasksSecrets(t *testing.T) {
+	apiConnector := func(clientSecret string) openapi.PayloadsFullConnector {
+		var connector openapi.PayloadsFullConnector
+		require.NoError(t, json.Unmarshal([]byte(`{
+			"uuid": "0b9e1c55-6a4f-4a8e-9c35-6d5f2f1b6a01",
+			"type": "databricks",
+			"sharedConfig": {"host": "acme.cloud.databricks.com", "clientID": "id", "clientSecret": "`+clientSecret+`", "personalAccessToken": ""}
+		}`), &connector))
+		return connector
+	}
+	// An import's state has only the UUID
+	imported, diags := ConnectorFromAPIModel(apiConnector("plaintext"), Connector{UUID: types.StringValue("0b9e1c55-6a4f-4a8e-9c35-6d5f2f1b6a01")})
+	require.False(t, diags.HasError(), diags)
+	assert.Equal(t, "********", imported.DatabricksConfig.ClientSecret.ValueString())
+	assert.Equal(t, "", imported.DatabricksConfig.PersonalAccessToken.ValueString())
+	assert.Equal(t, "id", imported.DatabricksConfig.ClientID.ValueString())
+	{
+		// Refreshing before the first apply doesn't bring the plaintext back
+		refreshed, diags := ConnectorFromAPIModel(apiConnector("plaintext"), imported)
+		require.False(t, diags.HasError(), diags)
+		assert.Equal(t, "********", refreshed.DatabricksConfig.ClientSecret.ValueString())
+	}
+	{
+		// A secret removed from the connector reads back empty
+		refreshed, diags := ConnectorFromAPIModel(apiConnector(""), imported)
+		require.False(t, diags.HasError(), diags)
+		assert.Equal(t, "", refreshed.DatabricksConfig.ClientSecret.ValueString())
+	}
 }
 
 func TestSMBShareConnectorAPIModelRoundTrip(t *testing.T) {
@@ -419,7 +450,8 @@ func TestNewConnectorTypesAPIModelRoundTrip(t *testing.T) {
 	}
 	{
 		// PlanetScale: the API forces tlsMode, so it's neither read nor sent
-		connector, config := roundTripSharedConfig(t, "planetscale", `{"host": "aws.connect.psdb.cloud", "port": 3306, "user": "artie", "password": "secret", "tlsMode": "true"}`, Connector{})
+		prior := Connector{Type: types.StringValue("planetscale"), PlanetScaleConfig: &PlanetScaleSharedConfig{Password: types.StringValue("secret")}}
+		connector, config := roundTripSharedConfig(t, "planetscale", `{"host": "aws.connect.psdb.cloud", "port": 3306, "user": "artie", "password": "secret", "tlsMode": "true"}`, prior)
 		require.NotNil(t, connector.PlanetScaleConfig)
 		assert.Equal(t, "aws.connect.psdb.cloud", connector.PlanetScaleConfig.Host.ValueString())
 		assert.Equal(t, int32(3306), connector.PlanetScaleConfig.Port.ValueInt32())
@@ -473,7 +505,8 @@ func TestNewConnectorTypesAPIModelRoundTrip(t *testing.T) {
 	}
 	{
 		// Redis
-		connector, config := roundTripSharedConfig(t, "redis", `{"host": "redis.example.com", "port": 6379, "username": "artie", "password": "secret", "database": 2, "tls": true, "clusterMode": false, "maxStreamLength": 10000}`, Connector{})
+		prior := Connector{Type: types.StringValue("redis"), RedisConfig: &RedisSharedConfig{Password: types.StringValue("secret")}}
+		connector, config := roundTripSharedConfig(t, "redis", `{"host": "redis.example.com", "port": 6379, "username": "artie", "password": "secret", "database": 2, "tls": true, "clusterMode": false, "maxStreamLength": 10000}`, prior)
 		require.NotNil(t, connector.RedisConfig)
 		assert.Equal(t, "redis.example.com", connector.RedisConfig.Host.ValueString())
 		assert.Equal(t, int32(6379), connector.RedisConfig.Port.ValueInt32())
@@ -502,7 +535,8 @@ func TestNewConnectorTypesAPIModelRoundTrip(t *testing.T) {
 	}
 	{
 		// DocumentDB
-		connector, config := roundTripSharedConfig(t, "documentdb", `{"host": "docdb.example.com", "port": 27017, "user": "artie", "password": "secret", "disableSSL": true}`, Connector{})
+		prior := Connector{Type: types.StringValue("documentdb"), DocumentDBConfig: &DocumentDBSharedConfig{Password: types.StringValue("secret")}}
+		connector, config := roundTripSharedConfig(t, "documentdb", `{"host": "docdb.example.com", "port": 27017, "user": "artie", "password": "secret", "disableSSL": true}`, prior)
 		require.NotNil(t, connector.DocumentDBConfig)
 		assert.Equal(t, "docdb.example.com", connector.DocumentDBConfig.Host.ValueString())
 		assert.Equal(t, int32(27017), connector.DocumentDBConfig.Port.ValueInt32())
