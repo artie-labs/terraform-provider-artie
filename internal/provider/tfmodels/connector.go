@@ -205,8 +205,10 @@ func ConnectorFromAPIModel(apiModel openapi.PayloadsFullConnector, prior Connect
 	if err != nil {
 		return Connector{}, []diag.Diagnostic{diag.NewErrorDiagnostic("Unable to convert API model to Connector", err.Error())}
 	}
-	// prior has no type after an import, so there are no secrets to keep yet.
-	if priorConfig, err := prior.sharedConfig(); err == nil {
+	if priorConfig, err := prior.sharedConfig(); err != nil {
+		// prior has no type during an import, so there are no secrets to keep yet.
+		config.maskSecrets()
+	} else {
 		config.keepMaskedSecrets(priorConfig)
 		// With a PrivateLink the API stores its DNS entry as the host it dials, so keep the host as configured. An
 		// import has no prior and keeps the API's value.

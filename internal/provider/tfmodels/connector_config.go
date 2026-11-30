@@ -108,30 +108,46 @@ func (d *redisDatabase) UnmarshalJSON(data []byte) error {
 // maskedSecret is what the API returns in place of a secret when it masks it.
 const maskedSecret = "********"
 
-// keepMaskedSecrets replaces each masked secret with its value from prior, since the API won't return the real one. It
-// also keeps a secret that prior left empty: that's how state looks when the secret comes from its `_wo` attribute,
-// and the API returns plaintext secrets to some Terraform callers, which would put the secret back into state.
-func (c *ConnectorConfig) keepMaskedSecrets(prior ConnectorConfig) {
-	secrets := []struct {
-		value *string
-		prior string
-	}{
-		{&c.Password, prior.Password},
-		{&c.GCPCredentialsData, prior.GCPCredentialsData},
-		{&c.SnowflakePrivateKey, prior.SnowflakePrivateKey},
-		{&c.DatabricksPersonalAccessToken, prior.DatabricksPersonalAccessToken},
-		{&c.DatabricksClientSecret, prior.DatabricksClientSecret},
-		{&c.AWSSecretAccessKey, prior.AWSSecretAccessKey},
-		{&c.Token, prior.Token},
-		{&c.IcebergCredential, prior.IcebergCredential},
-		{&c.ClientKey, prior.ClientKey},
+func (c *ConnectorConfig) secrets() []*string {
+	return []*string{
+		&c.Password,
+		&c.GCPCredentialsData,
+		&c.SnowflakePrivateKey,
+		&c.DatabricksPersonalAccessToken,
+		&c.DatabricksClientSecret,
+		&c.AWSSecretAccessKey,
+		&c.Token,
+		&c.IcebergCredential,
+		&c.ClientKey,
 	}
-	for _, secret := range secrets {
-		if *secret.value == maskedSecret {
-			*secret.value = secret.prior
+}
+
+// maskSecrets masks every secret that's set, so an import never puts the plaintext the API returns to some Terraform
+// callers into state. A masked secret still shows that one is saved, so leaving it out of the config isn't a silent
+// removal.
+func (c *ConnectorConfig) maskSecrets() {
+	for _, secret := range c.secrets() {
+		if *secret != "" {
+			*secret = maskedSecret
 		}
-		if secret.prior == "" {
-			*secret.value = ""
+	}
+}
+
+// keepMaskedSecrets replaces each masked secret with its value from prior, since the API won't return the real one. It
+// also keeps a secret that prior left empty or masked: that's how state looks when the secret comes from its `_wo`
+// attribute or from an import, and the API returns plaintext secrets to some Terraform callers, which would put the
+// secret back into state.
+func (c *ConnectorConfig) keepMaskedSecrets(prior ConnectorConfig) {
+	priorSecrets := prior.secrets()
+	for i, secret := range c.secrets() {
+		priorSecret := *priorSecrets[i]
+		switch {
+		case priorSecret == "":
+			*secret = ""
+		case *secret == maskedSecret:
+			*secret = priorSecret
+		case priorSecret == maskedSecret && *secret != "":
+			*secret = maskedSecret
 		}
 	}
 }

@@ -94,6 +94,36 @@ func TestConnectorFromAPIModelKeepsMaskedSecrets(t *testing.T) {
 	assert.Equal(t, "https://acme.snowflakecomputing.com", connector.SnowflakeConfig.AccountURL.ValueString())
 }
 
+func TestConnectorFromAPIModelImportMasksSecrets(t *testing.T) {
+	apiConnector := func(clientSecret string) openapi.PayloadsFullConnector {
+		var connector openapi.PayloadsFullConnector
+		require.NoError(t, json.Unmarshal([]byte(`{
+			"uuid": "0b9e1c55-6a4f-4a8e-9c35-6d5f2f1b6a01",
+			"type": "databricks",
+			"sharedConfig": {"host": "acme.cloud.databricks.com", "clientID": "id", "clientSecret": "`+clientSecret+`", "personalAccessToken": ""}
+		}`), &connector))
+		return connector
+	}
+	// An import's state has only the UUID
+	imported, diags := ConnectorFromAPIModel(apiConnector("plaintext"), Connector{UUID: types.StringValue("0b9e1c55-6a4f-4a8e-9c35-6d5f2f1b6a01")})
+	require.False(t, diags.HasError(), diags)
+	assert.Equal(t, "********", imported.DatabricksConfig.ClientSecret.ValueString())
+	assert.Equal(t, "", imported.DatabricksConfig.PersonalAccessToken.ValueString())
+	assert.Equal(t, "id", imported.DatabricksConfig.ClientID.ValueString())
+	{
+		// Refreshing before the first apply doesn't bring the plaintext back
+		refreshed, diags := ConnectorFromAPIModel(apiConnector("plaintext"), imported)
+		require.False(t, diags.HasError(), diags)
+		assert.Equal(t, "********", refreshed.DatabricksConfig.ClientSecret.ValueString())
+	}
+	{
+		// A secret removed from the connector reads back empty
+		refreshed, diags := ConnectorFromAPIModel(apiConnector(""), imported)
+		require.False(t, diags.HasError(), diags)
+		assert.Equal(t, "", refreshed.DatabricksConfig.ClientSecret.ValueString())
+	}
+}
+
 func TestSMBShareConnectorAPIModelRoundTrip(t *testing.T) {
 	var apiConnector openapi.PayloadsFullConnector
 	require.NoError(t, json.Unmarshal([]byte(`{
