@@ -199,7 +199,7 @@ func smbSharePrivateLinkConfigured(prior Connector) bool {
 }
 
 // ConnectorFromAPIModel converts an API connector into the Terraform model. prior is the plan or state the request
-// started from; its secrets replace any the API returned masked.
+// started from; its secrets replace any the API returned masked. An import has no prior, so its secrets are all masked.
 func ConnectorFromAPIModel(apiModel openapi.PayloadsFullConnector, prior Connector) (Connector, diag.Diagnostics) {
 	config, err := connectorConfigFromAPIModel(apiModel.SharedConfig)
 	if err != nil {
