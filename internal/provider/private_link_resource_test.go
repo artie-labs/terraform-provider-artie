@@ -237,6 +237,7 @@ func TestPrivateLinkCreateWaitsForDNS(t *testing.T) {
 		require.False(t, resp.Diagnostics.HasError())
 		require.Equal(t, 1, resp.Diagnostics.WarningsCount())
 		assert.Contains(t, resp.Diagnostics.Warnings()[0].Detail(), "under review")
+		assert.Contains(t, resp.Diagnostics.Warnings()[0].Detail(), "empty dns_entry")
 		assert.False(t, resp.State.Raw.IsNull())
 
 		var got tfmodels.PrivateLink
@@ -293,7 +294,7 @@ func TestPrivateLinkCreateWaitsForDNS(t *testing.T) {
 		assert.False(t, resp.State.Raw.IsNull())
 	})
 
-	t.Run("context_cancellation_returns_error", func(t *testing.T) {
+	t.Run("context_cancellation_saves_state_with_warning_no_error", func(t *testing.T) {
 		cancelCtx, cancel := context.WithCancel(ctx)
 		var gets atomic.Int32
 		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
@@ -317,8 +318,87 @@ func TestPrivateLinkCreateWaitsForDNS(t *testing.T) {
 
 		r.Create(cancelCtx, resource.CreateRequest{Plan: plan}, &resp)
 
-		require.True(t, resp.Diagnostics.HasError())
-		assert.Contains(t, resp.Diagnostics.Errors()[0].Detail(), context.Canceled.Error())
+		require.False(t, resp.Diagnostics.HasError())
+		require.Equal(t, 1, resp.Diagnostics.WarningsCount())
+		assert.Contains(t, resp.Diagnostics.Warnings()[0].Detail(), context.Canceled.Error())
+		assert.Contains(t, resp.Diagnostics.Warnings()[0].Detail(), "empty dns_entry")
 		assert.False(t, resp.State.Raw.IsNull())
+
+		var got tfmodels.PrivateLink
+		require.False(t, resp.State.Get(ctx, &got).HasError())
+		assert.Equal(t, plUUID.String(), got.UUID.ValueString())
+		assert.Equal(t, "under review", got.Status.ValueString())
+	})
+
+	t.Run("transient_poll_error_retries_and_succeeds", func(t *testing.T) {
+		var gets atomic.Int32
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			if req.Method == http.MethodPost {
+				_ = json.NewEncoder(w).Encode(makeConn("under review", "", nil, nil))
+				return
+			}
+			switch gets.Add(1) {
+			case 1, 3:
+				http.Error(w, "temporary upstream error", http.StatusInternalServerError)
+			case 2:
+				_ = json.NewEncoder(w).Encode(makeConn("under review", "", nil, nil))
+			default:
+				_ = json.NewEncoder(w).Encode(makeConn("pending acceptance", "vpce-99999.us-east-1.vpce.amazonaws.com", lib.ToPtr("vpce-99999"), nil))
+			}
+		}))
+		t.Cleanup(server.Close)
+
+		client, err := openapi.NewClientWithResponses(server.URL)
+		require.NoError(t, err)
+		r := &PrivateLinkResource{client: client, pollInterval: time.Millisecond, readyTimeout: 5 * time.Second}
+		plan, state := buildPrivateLinkPlan(t, ctx, r)
+		resp := resource.CreateResponse{State: state}
+
+		r.Create(ctx, resource.CreateRequest{Plan: plan}, &resp)
+
+		require.False(t, resp.Diagnostics.HasError())
+		assert.Equal(t, 0, resp.Diagnostics.WarningsCount())
+		assert.Equal(t, int32(4), gets.Load())
+
+		var got tfmodels.PrivateLink
+		require.False(t, resp.State.Get(ctx, &got).HasError())
+		assert.Equal(t, "pending acceptance", got.Status.ValueString())
+		assert.Equal(t, "vpce-99999.us-east-1.vpce.amazonaws.com", got.DnsEntry.ValueString())
+		assert.Equal(t, "vpce-99999", got.VpcEndpointID.ValueString())
+	})
+
+	t.Run("repeated_transient_poll_errors_save_state_with_warning_no_error", func(t *testing.T) {
+		var gets atomic.Int32
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			if req.Method == http.MethodPost {
+				_ = json.NewEncoder(w).Encode(makeConn("under review", "", nil, nil))
+				return
+			}
+			gets.Add(1)
+			http.Error(w, "upstream unavailable", http.StatusInternalServerError)
+		}))
+		t.Cleanup(server.Close)
+
+		client, err := openapi.NewClientWithResponses(server.URL)
+		require.NoError(t, err)
+		r := &PrivateLinkResource{client: client, pollInterval: time.Millisecond, readyTimeout: 5 * time.Second}
+		plan, state := buildPrivateLinkPlan(t, ctx, r)
+		resp := resource.CreateResponse{State: state}
+
+		r.Create(ctx, resource.CreateRequest{Plan: plan}, &resp)
+
+		require.False(t, resp.Diagnostics.HasError())
+		require.Equal(t, 1, resp.Diagnostics.WarningsCount())
+		assert.Contains(t, resp.Diagnostics.Warnings()[0].Detail(), "3 consecutive errors")
+		assert.Contains(t, resp.Diagnostics.Warnings()[0].Detail(), "empty dns_entry")
+		assert.Equal(t, int32(3), gets.Load())
+		assert.False(t, resp.State.Raw.IsNull())
+
+		var got tfmodels.PrivateLink
+		require.False(t, resp.State.Get(ctx, &got).HasError())
+		assert.Equal(t, plUUID.String(), got.UUID.ValueString())
+		assert.Equal(t, "under review", got.Status.ValueString())
 	})
 }

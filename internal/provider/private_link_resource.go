@@ -27,6 +27,7 @@ import (
 const (
 	defaultPrivateLinkReadyPollInterval = 5 * time.Second
 	defaultPrivateLinkReadyTimeout      = 10 * time.Minute
+	maxPrivateLinkPollErrors            = 3
 
 	privateLinkStatusAvailable = "available"
 	privateLinkStatusErrored   = "errored"
@@ -183,18 +184,15 @@ func (r *PrivateLinkResource) Create(ctx context.Context, req resource.CreateReq
 		return
 	}
 
-	readyConn, timedOut, err := r.waitForPrivateLinkDNS(ctx, conn)
+	readyConn, warning, err := r.waitForPrivateLinkDNS(ctx, conn)
 	// Always persist the created resource in state so it is never orphaned.
 	r.SetStateData(ctx, &resp.State, &resp.Diagnostics, *readyConn)
 	if err != nil {
 		resp.Diagnostics.AddError("PrivateLink connection failed to provision", err.Error())
 		return
 	}
-	if timedOut {
-		resp.Diagnostics.AddWarning(
-			"PrivateLink connection is still provisioning",
-			fmt.Sprintf("Timed out after %s waiting for PrivateLink connection %s DNS entry (last status: %q). The connection was saved in state; refresh or re-apply once provisioning completes.", r.getReadyTimeout(), readyConn.Uuid.String(), readyConn.Status),
-		)
+	if warning != "" {
+		resp.Diagnostics.AddWarning("PrivateLink connection is still provisioning", warning)
 	}
 }
 
@@ -269,26 +267,28 @@ func (r *PrivateLinkResource) getReadyTimeout() time.Duration {
 }
 
 // waitForPrivateLinkDNS polls GET /privatelink-connections/{uuid} until dns_entry is populated
-// (or status reaches "available"), hits a terminal failure state ("errored" or "declined"), or times out.
+// (or status reaches "available"), hits a terminal failure state ("errored" or "declined"), or stops polling.
 // Returning as soon as dns_entry is set lets downstream connectors and VPC endpoint accepters run in the same apply
-// without blocking on customer acceptance. Timeouts return timedOut=true with a nil error so callers can emit a
-// warning without tainting a valid pending connection.
-func (r *PrivateLinkResource) waitForPrivateLinkDNS(ctx context.Context, conn *openapi.PayloadsPrivateLinkConnection) (*openapi.PayloadsPrivateLinkConnection, bool, error) {
+// without blocking on customer acceptance. Non-terminal interruptions (timeouts, context cancellation, or repeated
+// transient poll errors) return a warning with a nil error so callers persist state without tainting a valid pending connection.
+func (r *PrivateLinkResource) waitForPrivateLinkDNS(ctx context.Context, conn *openapi.PayloadsPrivateLinkConnection) (*openapi.PayloadsPrivateLinkConnection, string, error) {
 	latest := conn
 	pollInterval := r.getPollInterval()
 	deadline := time.Now().Add(r.getReadyTimeout())
 	uuid := conn.Uuid.String()
+	consecutiveErrors := 0
 
 	for {
 		ready, err := checkPrivateLinkDNSReady(latest)
 		if err != nil {
-			return latest, false, err
+			return latest, "", err
 		}
 		if ready {
-			return latest, false, nil
+			return latest, "", nil
 		}
 		if time.Now().After(deadline) {
-			return latest, true, nil
+			reason := fmt.Sprintf("Timed out after %s waiting for PrivateLink connection %s DNS entry", r.getReadyTimeout(), uuid)
+			return latest, privateLinkPendingWarning(reason, latest), nil
 		}
 
 		tflog.Info(ctx, fmt.Sprintf("PrivateLink connection %s has status %q, polling again in %s", uuid, latest.Status, pollInterval))
@@ -296,16 +296,36 @@ func (r *PrivateLinkResource) waitForPrivateLinkDNS(ctx context.Context, conn *o
 		select {
 		case <-ctx.Done():
 			timer.Stop()
-			return latest, false, ctx.Err()
+			reason := fmt.Sprintf("Stopped waiting for PrivateLink connection %s DNS entry: %s", uuid, ctx.Err())
+			return latest, privateLinkPendingWarning(reason, latest), nil
 		case <-timer.C:
 		}
 
 		polled, err := artieclient.JSON200(r.client.PrivateLinkConnectionDetailWithResponse(ctx, uuid))
 		if err != nil {
-			return latest, false, err
+			if ctx.Err() != nil {
+				reason := fmt.Sprintf("Stopped waiting for PrivateLink connection %s DNS entry: %s", uuid, ctx.Err())
+				return latest, privateLinkPendingWarning(reason, latest), nil
+			}
+			consecutiveErrors++
+			tflog.Warn(ctx, fmt.Sprintf("Transient error polling PrivateLink connection %s (%d/%d): %s", uuid, consecutiveErrors, maxPrivateLinkPollErrors, err))
+			if consecutiveErrors >= maxPrivateLinkPollErrors {
+				reason := fmt.Sprintf("Stopped polling PrivateLink connection %s after %d consecutive errors: %s", uuid, consecutiveErrors, err)
+				return latest, privateLinkPendingWarning(reason, latest), nil
+			}
+			continue
 		}
+		consecutiveErrors = 0
 		latest = polled
 	}
+}
+
+func privateLinkPendingWarning(reason string, conn *openapi.PayloadsPrivateLinkConnection) string {
+	return fmt.Sprintf(
+		"%s (last status: %q). The connection was saved in state, but dependent resources in the same apply may receive an empty dns_entry. Refresh or re-apply once provisioning completes.",
+		reason,
+		conn.Status,
+	)
 }
 
 func checkPrivateLinkDNSReady(conn *openapi.PayloadsPrivateLinkConnection) (bool, error) {
