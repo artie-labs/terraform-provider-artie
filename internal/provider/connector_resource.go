@@ -2,6 +2,7 @@ package provider
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"math"
 	"strings"
@@ -836,6 +837,10 @@ func (r *ConnectorResource) Read(ctx context.Context, req resource.ReadRequest, 
 	}
 
 	connector, err := artieclient.JSON200(r.client.ConnectorDetailWithResponse(ctx, stateData.UUID.ValueString()))
+	if errors.Is(err, artieclient.ErrNotFound) {
+		resp.State.RemoveResource(ctx) // deleted outside Terraform, so the next apply recreates it
+		return
+	}
 	if err != nil {
 		resp.Diagnostics.AddError("Unable to Read Connector", err.Error())
 		return

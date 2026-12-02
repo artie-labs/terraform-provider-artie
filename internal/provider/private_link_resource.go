@@ -2,11 +2,14 @@ package provider
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"regexp"
+	"strings"
 	"terraform-provider-artie/internal/artieclient"
 	"terraform-provider-artie/internal/openapi"
 	"terraform-provider-artie/internal/provider/tfmodels"
+	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
@@ -18,6 +21,14 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/hashicorp/terraform-plugin-log/tflog"
+)
+
+const defaultPrivateLinkReadyTimeout = 10 * time.Minute
+
+var (
+	privateLinkReadyPollInterval = 5 * time.Second
+	privateLinkReadyTimeout      = defaultPrivateLinkReadyTimeout
 )
 
 // Ensure provider defined types fully satisfy framework interfaces.
@@ -168,7 +179,65 @@ func (r *PrivateLinkResource) Create(ctx context.Context, req resource.CreateReq
 		return
 	}
 
-	r.SetStateData(ctx, &resp.State, &resp.Diagnostics, *conn)
+	readyConn, err := r.waitForPrivateLinkAvailable(ctx, conn)
+	// Record the created resource in state even if waiting fails so Terraform taints and replaces it instead of orphaning it.
+	r.SetStateData(ctx, &resp.State, &resp.Diagnostics, *readyConn)
+	if err != nil {
+		resp.Diagnostics.AddError("PrivateLink connection did not become available", err.Error())
+		return
+	}
+}
+
+// waitForPrivateLinkAvailable polls GET /privatelink-connections/{uuid} until the connection reaches "available"
+// (so dns_entry is populated for downstream connectors in the same apply), hits a terminal failure state, or times out.
+func (r *PrivateLinkResource) waitForPrivateLinkAvailable(ctx context.Context, conn *openapi.PayloadsPrivateLinkConnection) (*openapi.PayloadsPrivateLinkConnection, error) {
+	latest := conn
+	deadline := time.Now().Add(privateLinkReadyTimeout)
+	uuid := conn.Uuid.String()
+
+	for {
+		ready, err := checkPrivateLinkReadyStatus(latest)
+		if err != nil {
+			return latest, err
+		}
+		if ready {
+			return latest, nil
+		}
+		if time.Now().After(deadline) {
+			return latest, fmt.Errorf("timed out after %s waiting for PrivateLink connection %s to become available (last status: %q)", privateLinkReadyTimeout, uuid, latest.Status)
+		}
+
+		tflog.Info(ctx, fmt.Sprintf("PrivateLink connection %s has status %q, polling again in %s", uuid, latest.Status, privateLinkReadyPollInterval))
+		timer := time.NewTimer(privateLinkReadyPollInterval)
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+			return latest, ctx.Err()
+		case <-timer.C:
+		}
+
+		polled, err := artieclient.JSON200(r.client.PrivateLinkConnectionDetailWithResponse(ctx, uuid))
+		if err != nil {
+			return latest, err
+		}
+		latest = polled
+	}
+}
+
+func checkPrivateLinkReadyStatus(conn *openapi.PayloadsPrivateLinkConnection) (bool, error) {
+	switch strings.ToLower(conn.Status) {
+	case "available":
+		return true, nil
+	case "errored", "failed", "rejected", "deleted", "expired":
+		if conn.ProvisioningError != nil {
+			if *conn.ProvisioningError != "" {
+				return false, fmt.Errorf("PrivateLink connection %s entered %q status: %s", conn.Uuid.String(), conn.Status, *conn.ProvisioningError)
+			}
+		}
+		return false, fmt.Errorf("PrivateLink connection %s entered %q status", conn.Uuid.String(), conn.Status)
+	default:
+		return false, nil
+	}
 }
 
 func (r *PrivateLinkResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
@@ -178,6 +247,10 @@ func (r *PrivateLinkResource) Read(ctx context.Context, req resource.ReadRequest
 	}
 
 	conn, err := artieclient.JSON200(r.client.PrivateLinkConnectionDetailWithResponse(ctx, uuid))
+	if errors.Is(err, artieclient.ErrNotFound) {
+		resp.State.RemoveResource(ctx) // deleted outside Terraform, so the next apply recreates it
+		return
+	}
 	if err != nil {
 		resp.Diagnostics.AddError("Unable to read PrivateLink connection", err.Error())
 		return

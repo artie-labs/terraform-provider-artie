@@ -1,14 +1,27 @@
 package provider
 
 import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"sync/atomic"
 	"testing"
+	"time"
 
+	"github.com/google/uuid"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
+	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
+	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
+	"terraform-provider-artie/internal/lib"
+	"terraform-provider-artie/internal/openapi"
 	"terraform-provider-artie/internal/provider/tfmodels"
 )
 
@@ -120,4 +133,172 @@ func TestTrimmedNonEmptyString(t *testing.T) {
 		assert.True(t, validate("my-pls\n"))
 		assert.True(t, validate("my-pls "))
 	}
+}
+
+func buildPrivateLinkPlan(t *testing.T, ctx context.Context, r *PrivateLinkResource) (tfsdk.Plan, tfsdk.State) {
+	t.Helper()
+	var schemaResp resource.SchemaResponse
+	r.Schema(ctx, resource.SchemaRequest{}, &schemaResp)
+	require.False(t, schemaResp.Diagnostics.HasError())
+
+	objType, ok := schemaResp.Schema.Type().TerraformType(ctx).(tftypes.Object)
+	require.True(t, ok)
+
+	planVals := make(map[string]tftypes.Value, len(objType.AttributeTypes))
+	for name, attrType := range objType.AttributeTypes {
+		planVals[name] = tftypes.NewValue(attrType, nil)
+	}
+	planVals["name"] = tftypes.NewValue(tftypes.String, "test-pl")
+	planVals["vpc_service_name"] = tftypes.NewValue(tftypes.String, "com.amazonaws.vpce.us-east-1.vpce-svc-1234567890abcdef0")
+	planVals["az_ids"] = tftypes.NewValue(tftypes.List{ElementType: tftypes.String}, []tftypes.Value{
+		tftypes.NewValue(tftypes.String, "use1-az1"),
+	})
+
+	plan := tfsdk.Plan{
+		Schema: schemaResp.Schema,
+		Raw:    tftypes.NewValue(objType, planVals),
+	}
+	state := tfsdk.State{
+		Schema: schemaResp.Schema,
+		Raw:    tftypes.NewValue(objType, nil),
+	}
+	return plan, state
+}
+
+func TestPrivateLinkCreateWaitsUntilAvailable(t *testing.T) {
+	prevPoll := privateLinkReadyPollInterval
+	prevTimeout := privateLinkReadyTimeout
+	privateLinkReadyPollInterval = time.Millisecond
+	privateLinkReadyTimeout = 5 * time.Second
+	t.Cleanup(func() {
+		privateLinkReadyPollInterval = prevPoll
+		privateLinkReadyTimeout = prevTimeout
+	})
+
+	ctx := context.Background()
+	plUUID := uuid.MustParse("22222222-2222-2222-2222-222222222222")
+	makeConn := func(status, dns string, provErr *string) openapi.PayloadsPrivateLinkConnection {
+		return openapi.PayloadsPrivateLinkConnection{
+			Uuid:                plUUID,
+			Name:                "test-pl",
+			VpcServiceName:      "com.amazonaws.vpce.us-east-1.vpce-svc-1234567890abcdef0",
+			AvailabilityZoneIds: []string{"use1-az1"},
+			Region:              "us-east-1",
+			Provider:            openapi.EnumsCloudProviderAws,
+			Status:              status,
+			DnsEntry:            dns,
+			ProvisioningError:   provErr,
+		}
+	}
+
+	t.Run("polls_pending_until_available_and_populates_dns_entry", func(t *testing.T) {
+		var gets atomic.Int32
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			if req.Method == http.MethodPost {
+				_ = json.NewEncoder(w).Encode(makeConn("pending", "", nil))
+				return
+			}
+			n := gets.Add(1)
+			if n < 3 {
+				_ = json.NewEncoder(w).Encode(makeConn("pending", "", nil))
+				return
+			}
+			_ = json.NewEncoder(w).Encode(makeConn("available", "vpce-12345.us-east-1.vpce.amazonaws.com", nil))
+		}))
+		t.Cleanup(server.Close)
+
+		client, err := openapi.NewClientWithResponses(server.URL)
+		require.NoError(t, err)
+		r := &PrivateLinkResource{client: client}
+		plan, state := buildPrivateLinkPlan(t, ctx, r)
+		resp := resource.CreateResponse{State: state}
+
+		r.Create(ctx, resource.CreateRequest{Plan: plan}, &resp)
+
+		require.False(t, resp.Diagnostics.HasError())
+		assert.Equal(t, int32(3), gets.Load())
+
+		var got tfmodels.PrivateLink
+		require.False(t, resp.State.Get(ctx, &got).HasError())
+		assert.Equal(t, "available", got.Status.ValueString())
+		assert.Equal(t, "vpce-12345.us-east-1.vpce.amazonaws.com", got.DnsEntry.ValueString())
+	})
+
+	t.Run("terminal_failure_returns_error_and_records_state", func(t *testing.T) {
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			if req.Method == http.MethodPost {
+				_ = json.NewEncoder(w).Encode(makeConn("pending", "", nil))
+				return
+			}
+			_ = json.NewEncoder(w).Encode(makeConn("errored", "", lib.ToPtr("service rejected endpoint")))
+		}))
+		t.Cleanup(server.Close)
+
+		client, err := openapi.NewClientWithResponses(server.URL)
+		require.NoError(t, err)
+		r := &PrivateLinkResource{client: client}
+		plan, state := buildPrivateLinkPlan(t, ctx, r)
+		resp := resource.CreateResponse{State: state}
+
+		r.Create(ctx, resource.CreateRequest{Plan: plan}, &resp)
+
+		require.True(t, resp.Diagnostics.HasError())
+		assert.Contains(t, resp.Diagnostics.Errors()[0].Detail(), "service rejected endpoint")
+		assert.False(t, resp.State.Raw.IsNull())
+	})
+
+	t.Run("context_cancellation_returns_error", func(t *testing.T) {
+		cancelCtx, cancel := context.WithCancel(ctx)
+		var gets atomic.Int32
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			if req.Method == http.MethodPost {
+				_ = json.NewEncoder(w).Encode(makeConn("pending", "", nil))
+				return
+			}
+			if gets.Add(1) == 1 {
+				cancel()
+			}
+			_ = json.NewEncoder(w).Encode(makeConn("pending", "", nil))
+		}))
+		t.Cleanup(server.Close)
+
+		client, err := openapi.NewClientWithResponses(server.URL)
+		require.NoError(t, err)
+		r := &PrivateLinkResource{client: client}
+		plan, state := buildPrivateLinkPlan(t, ctx, r)
+		resp := resource.CreateResponse{State: state}
+
+		r.Create(cancelCtx, resource.CreateRequest{Plan: plan}, &resp)
+
+		require.True(t, resp.Diagnostics.HasError())
+		assert.Contains(t, resp.Diagnostics.Errors()[0].Detail(), context.Canceled.Error())
+		assert.False(t, resp.State.Raw.IsNull())
+	})
+
+	t.Run("timeout_returns_error", func(t *testing.T) {
+		prev := privateLinkReadyTimeout
+		privateLinkReadyTimeout = 5 * time.Millisecond
+		t.Cleanup(func() { privateLinkReadyTimeout = prev })
+
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(makeConn("pending", "", nil))
+		}))
+		t.Cleanup(server.Close)
+
+		client, err := openapi.NewClientWithResponses(server.URL)
+		require.NoError(t, err)
+		r := &PrivateLinkResource{client: client}
+		plan, state := buildPrivateLinkPlan(t, ctx, r)
+		resp := resource.CreateResponse{State: state}
+
+		r.Create(ctx, resource.CreateRequest{Plan: plan}, &resp)
+
+		require.True(t, resp.Diagnostics.HasError())
+		assert.Contains(t, resp.Diagnostics.Errors()[0].Detail(), "timed out")
+		assert.False(t, resp.State.Raw.IsNull())
+	})
 }
