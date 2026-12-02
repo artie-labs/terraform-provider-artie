@@ -7,6 +7,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/stretchr/testify/assert"
 
+	"terraform-provider-artie/internal/lib"
 	"terraform-provider-artie/internal/openapi"
 )
 
@@ -28,6 +29,24 @@ func TestSourceReaderFailoverReplicationSlotRoundTrip(t *testing.T) {
 	})
 	assert.False(t, diags.HasError())
 	assert.True(t, fromAPI.UseFailoverReplicationSlot.ValueBool())
+}
+
+func TestSourceReaderFromAPIModel_APIBaseURL(t *testing.T) {
+	{
+		// API source: the URL to send records to is kept in state.
+		fromAPI, diags := SourceReaderFromAPIModel(t.Context(), openapi.PayloadsSourceReader{
+			Uuid:       uuid.New(),
+			ApiBaseURL: lib.ToPtr("https://ingest.artie.com/v1/abc"),
+		})
+		assert.False(t, diags.HasError())
+		assert.Equal(t, types.StringValue("https://ingest.artie.com/v1/abc"), fromAPI.APIBaseURL)
+	}
+	{
+		// Other sources: omitted, read back as "" so it's never unknown after apply.
+		fromAPI, diags := SourceReaderFromAPIModel(t.Context(), openapi.PayloadsSourceReader{Uuid: uuid.New()})
+		assert.False(t, diags.HasError())
+		assert.Equal(t, types.StringValue(""), fromAPI.APIBaseURL)
+	}
 }
 
 func TestSourceReaderToAPIModel_UnknownBackfillBatchSizeIsOmitted(t *testing.T) {

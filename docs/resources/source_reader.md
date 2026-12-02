@@ -91,6 +91,7 @@ resource "artie_source_reader" "mssql_trn_reader" {
 
 ### Read-Only
 
+- `api_base_url` (String) For API sources, the URL to send records to. Empty for other sources.
 - `uuid` (String)
 
 <a id="nestedatt--tables"></a>
