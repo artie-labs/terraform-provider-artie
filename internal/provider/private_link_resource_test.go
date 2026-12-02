@@ -165,19 +165,10 @@ func buildPrivateLinkPlan(t *testing.T, ctx context.Context, r *PrivateLinkResou
 	return plan, state
 }
 
-func TestPrivateLinkCreateWaitsUntilAvailable(t *testing.T) {
-	prevPoll := privateLinkReadyPollInterval
-	prevTimeout := privateLinkReadyTimeout
-	privateLinkReadyPollInterval = time.Millisecond
-	privateLinkReadyTimeout = 5 * time.Second
-	t.Cleanup(func() {
-		privateLinkReadyPollInterval = prevPoll
-		privateLinkReadyTimeout = prevTimeout
-	})
-
+func TestPrivateLinkCreateWaitsForDNS(t *testing.T) {
 	ctx := context.Background()
 	plUUID := uuid.MustParse("22222222-2222-2222-2222-222222222222")
-	makeConn := func(status, dns string, provErr *string) openapi.PayloadsPrivateLinkConnection {
+	makeConn := func(status, dns string, vpcEndpointID, provErr *string) openapi.PayloadsPrivateLinkConnection {
 		return openapi.PayloadsPrivateLinkConnection{
 			Uuid:                plUUID,
 			Name:                "test-pl",
@@ -187,58 +178,87 @@ func TestPrivateLinkCreateWaitsUntilAvailable(t *testing.T) {
 			Provider:            openapi.EnumsCloudProviderAws,
 			Status:              status,
 			DnsEntry:            dns,
+			VpcEndpointId:       vpcEndpointID,
 			ProvisioningError:   provErr,
 		}
 	}
 
-	t.Run("polls_pending_until_available_and_populates_dns_entry", func(t *testing.T) {
+	t.Run("polls_under_review_until_pending_acceptance_with_dns_entry", func(t *testing.T) {
 		var gets atomic.Int32
 		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 			w.Header().Set("Content-Type", "application/json")
 			if req.Method == http.MethodPost {
-				_ = json.NewEncoder(w).Encode(makeConn("pending", "", nil))
+				_ = json.NewEncoder(w).Encode(makeConn("under review", "", nil, nil))
 				return
 			}
 			n := gets.Add(1)
 			if n < 3 {
-				_ = json.NewEncoder(w).Encode(makeConn("pending", "", nil))
+				_ = json.NewEncoder(w).Encode(makeConn("under review", "", nil, nil))
 				return
 			}
-			_ = json.NewEncoder(w).Encode(makeConn("available", "vpce-12345.us-east-1.vpce.amazonaws.com", nil))
+			_ = json.NewEncoder(w).Encode(makeConn("pending acceptance", "vpce-12345.us-east-1.vpce.amazonaws.com", lib.ToPtr("vpce-12345"), nil))
 		}))
 		t.Cleanup(server.Close)
 
 		client, err := openapi.NewClientWithResponses(server.URL)
 		require.NoError(t, err)
-		r := &PrivateLinkResource{client: client}
+		r := &PrivateLinkResource{client: client, pollInterval: time.Millisecond, readyTimeout: 5 * time.Second}
 		plan, state := buildPrivateLinkPlan(t, ctx, r)
 		resp := resource.CreateResponse{State: state}
 
 		r.Create(ctx, resource.CreateRequest{Plan: plan}, &resp)
 
 		require.False(t, resp.Diagnostics.HasError())
+		assert.Equal(t, 0, resp.Diagnostics.WarningsCount())
 		assert.Equal(t, int32(3), gets.Load())
 
 		var got tfmodels.PrivateLink
 		require.False(t, resp.State.Get(ctx, &got).HasError())
-		assert.Equal(t, "available", got.Status.ValueString())
+		assert.Equal(t, "pending acceptance", got.Status.ValueString())
 		assert.Equal(t, "vpce-12345.us-east-1.vpce.amazonaws.com", got.DnsEntry.ValueString())
+		assert.Equal(t, "vpce-12345", got.VpcEndpointID.ValueString())
 	})
 
-	t.Run("terminal_failure_returns_error_and_records_state", func(t *testing.T) {
+	t.Run("under_review_timeout_saves_state_with_warning_no_error", func(t *testing.T) {
 		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 			w.Header().Set("Content-Type", "application/json")
-			if req.Method == http.MethodPost {
-				_ = json.NewEncoder(w).Encode(makeConn("pending", "", nil))
-				return
-			}
-			_ = json.NewEncoder(w).Encode(makeConn("errored", "", lib.ToPtr("service rejected endpoint")))
+			_ = json.NewEncoder(w).Encode(makeConn("under review", "", nil, nil))
 		}))
 		t.Cleanup(server.Close)
 
 		client, err := openapi.NewClientWithResponses(server.URL)
 		require.NoError(t, err)
-		r := &PrivateLinkResource{client: client}
+		r := &PrivateLinkResource{client: client, pollInterval: time.Millisecond, readyTimeout: 5 * time.Millisecond}
+		plan, state := buildPrivateLinkPlan(t, ctx, r)
+		resp := resource.CreateResponse{State: state}
+
+		r.Create(ctx, resource.CreateRequest{Plan: plan}, &resp)
+
+		require.False(t, resp.Diagnostics.HasError())
+		require.Equal(t, 1, resp.Diagnostics.WarningsCount())
+		assert.Contains(t, resp.Diagnostics.Warnings()[0].Detail(), "under review")
+		assert.False(t, resp.State.Raw.IsNull())
+
+		var got tfmodels.PrivateLink
+		require.False(t, resp.State.Get(ctx, &got).HasError())
+		assert.Equal(t, plUUID.String(), got.UUID.ValueString())
+		assert.Equal(t, "under review", got.Status.ValueString())
+	})
+
+	t.Run("errored_status_returns_error_with_provisioning_error", func(t *testing.T) {
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			if req.Method == http.MethodPost {
+				_ = json.NewEncoder(w).Encode(makeConn("under review", "", nil, nil))
+				return
+			}
+			_ = json.NewEncoder(w).Encode(makeConn("errored", "", nil, lib.ToPtr("service rejected endpoint")))
+		}))
+		t.Cleanup(server.Close)
+
+		client, err := openapi.NewClientWithResponses(server.URL)
+		require.NoError(t, err)
+		r := &PrivateLinkResource{client: client, pollInterval: time.Millisecond, readyTimeout: 5 * time.Second}
 		plan, state := buildPrivateLinkPlan(t, ctx, r)
 		resp := resource.CreateResponse{State: state}
 
@@ -249,25 +269,49 @@ func TestPrivateLinkCreateWaitsUntilAvailable(t *testing.T) {
 		assert.False(t, resp.State.Raw.IsNull())
 	})
 
+	t.Run("declined_status_returns_error_and_records_state", func(t *testing.T) {
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			if req.Method == http.MethodPost {
+				_ = json.NewEncoder(w).Encode(makeConn("under review", "", nil, nil))
+				return
+			}
+			_ = json.NewEncoder(w).Encode(makeConn("declined", "", nil, nil))
+		}))
+		t.Cleanup(server.Close)
+
+		client, err := openapi.NewClientWithResponses(server.URL)
+		require.NoError(t, err)
+		r := &PrivateLinkResource{client: client, pollInterval: time.Millisecond, readyTimeout: 5 * time.Second}
+		plan, state := buildPrivateLinkPlan(t, ctx, r)
+		resp := resource.CreateResponse{State: state}
+
+		r.Create(ctx, resource.CreateRequest{Plan: plan}, &resp)
+
+		require.True(t, resp.Diagnostics.HasError())
+		assert.Contains(t, resp.Diagnostics.Errors()[0].Detail(), `"declined"`)
+		assert.False(t, resp.State.Raw.IsNull())
+	})
+
 	t.Run("context_cancellation_returns_error", func(t *testing.T) {
 		cancelCtx, cancel := context.WithCancel(ctx)
 		var gets atomic.Int32
 		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 			w.Header().Set("Content-Type", "application/json")
 			if req.Method == http.MethodPost {
-				_ = json.NewEncoder(w).Encode(makeConn("pending", "", nil))
+				_ = json.NewEncoder(w).Encode(makeConn("under review", "", nil, nil))
 				return
 			}
 			if gets.Add(1) == 1 {
 				cancel()
 			}
-			_ = json.NewEncoder(w).Encode(makeConn("pending", "", nil))
+			_ = json.NewEncoder(w).Encode(makeConn("under review", "", nil, nil))
 		}))
 		t.Cleanup(server.Close)
 
 		client, err := openapi.NewClientWithResponses(server.URL)
 		require.NoError(t, err)
-		r := &PrivateLinkResource{client: client}
+		r := &PrivateLinkResource{client: client, pollInterval: time.Millisecond, readyTimeout: 5 * time.Second}
 		plan, state := buildPrivateLinkPlan(t, ctx, r)
 		resp := resource.CreateResponse{State: state}
 
@@ -275,30 +319,6 @@ func TestPrivateLinkCreateWaitsUntilAvailable(t *testing.T) {
 
 		require.True(t, resp.Diagnostics.HasError())
 		assert.Contains(t, resp.Diagnostics.Errors()[0].Detail(), context.Canceled.Error())
-		assert.False(t, resp.State.Raw.IsNull())
-	})
-
-	t.Run("timeout_returns_error", func(t *testing.T) {
-		prev := privateLinkReadyTimeout
-		privateLinkReadyTimeout = 5 * time.Millisecond
-		t.Cleanup(func() { privateLinkReadyTimeout = prev })
-
-		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
-			w.Header().Set("Content-Type", "application/json")
-			_ = json.NewEncoder(w).Encode(makeConn("pending", "", nil))
-		}))
-		t.Cleanup(server.Close)
-
-		client, err := openapi.NewClientWithResponses(server.URL)
-		require.NoError(t, err)
-		r := &PrivateLinkResource{client: client}
-		plan, state := buildPrivateLinkPlan(t, ctx, r)
-		resp := resource.CreateResponse{State: state}
-
-		r.Create(ctx, resource.CreateRequest{Plan: plan}, &resp)
-
-		require.True(t, resp.Diagnostics.HasError())
-		assert.Contains(t, resp.Diagnostics.Errors()[0].Detail(), "timed out")
 		assert.False(t, resp.State.Raw.IsNull())
 	})
 }
