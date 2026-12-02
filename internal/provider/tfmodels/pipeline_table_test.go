@@ -4,8 +4,10 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"terraform-provider-artie/internal/openapi"
 )
@@ -235,4 +237,67 @@ func TestMergePredicateValidate(t *testing.T) {
 		err := MergePredicate{PartitionField: types.StringValue("id"), PartitionType: types.StringValue("integer"), PartitionBy: types.StringValue("daily")}.Validate()
 		assert.ErrorContains(t, err, `merge predicate "id" is an integer column, so it cannot have a `+"`partition_by`")
 	}
+}
+
+func TestTableColumnFilterSetsRoundTrip(t *testing.T) {
+	ctx := t.Context()
+
+	// API returns columns in a different order than HCL; types.Set treats them as equal.
+	apiTables := []openapi.PayloadsTable{
+		{
+			Uuid:   ptr(uuid.New()),
+			Name:   ptr("users"),
+			Schema: ptr("public"),
+			AdvancedSettings: &openapi.PayloadsTableAdvancedSettings{
+				ExcludeColumns:   ptr([]string{"b", "a"}),
+				IncludeColumns:   nil,
+				ColumnsToHash:    ptr([]string{"phone", "email"}),
+				ColumnsToEncrypt: ptr([]string{"ssn", "dob"}),
+			},
+		},
+	}
+
+	tables, diags := TablesFromAPIModel(ctx, apiTables)
+	require.False(t, diags.HasError(), "unexpected diagnostics: %v", diags)
+
+	table := tables["public.users"]
+	assert.True(t, table.ExcludeColumns.Equal(types.SetValueMust(types.StringType, []attr.Value{
+		types.StringValue("a"),
+		types.StringValue("b"),
+	})))
+	assert.True(t, table.ColumnsToHash.Equal(types.SetValueMust(types.StringType, []attr.Value{
+		types.StringValue("email"),
+		types.StringValue("phone"),
+	})))
+	assert.True(t, table.ColumnsToEncrypt.Equal(types.SetValueMust(types.StringType, []attr.Value{
+		types.StringValue("dob"),
+		types.StringValue("ssn"),
+	})))
+	// Nil API slice reads back as a known empty set (matching the schema default), not null.
+	assert.False(t, table.IncludeColumns.IsNull())
+	assert.Empty(t, table.IncludeColumns.Elements())
+
+	// Switching from columns_to_exclude to columns_to_include: omitted columns_to_exclude defaults
+	// to an empty set, which must serialize as a non-nil empty slice so the API clears it.
+	emptySet := types.SetValueMust(types.StringType, []attr.Value{})
+	includeSet := types.SetValueMust(types.StringType, []attr.Value{types.StringValue("id"), types.StringValue("email")})
+	switched := Table{
+		Name:             types.StringValue("users"),
+		Schema:           types.StringValue("public"),
+		ExcludeColumns:   emptySet,
+		IncludeColumns:   includeSet,
+		ColumnsToHash:    emptySet,
+		ColumnsToEncrypt: emptySet,
+	}
+
+	apiPayload, diags := switched.ToAPIModel(ctx)
+	require.False(t, diags.HasError(), "unexpected diagnostics: %v", diags)
+	require.NotNil(t, apiPayload.AdvancedSettings.ExcludeColumns)
+	assert.Empty(t, *apiPayload.AdvancedSettings.ExcludeColumns)
+	require.NotNil(t, apiPayload.AdvancedSettings.IncludeColumns)
+	assert.ElementsMatch(t, []string{"id", "email"}, *apiPayload.AdvancedSettings.IncludeColumns)
+	require.NotNil(t, apiPayload.AdvancedSettings.ColumnsToHash)
+	assert.Empty(t, *apiPayload.AdvancedSettings.ColumnsToHash)
+	require.NotNil(t, apiPayload.AdvancedSettings.ColumnsToEncrypt)
+	assert.Empty(t, *apiPayload.AdvancedSettings.ColumnsToEncrypt)
 }

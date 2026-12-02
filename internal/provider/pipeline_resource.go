@@ -14,6 +14,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-validators/int32validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
+	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -24,6 +25,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/listplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/objectplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/setdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
@@ -56,6 +58,8 @@ func (r *PipelineResource) Metadata(ctx context.Context, req resource.MetadataRe
 }
 
 func (r *PipelineResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
+	emptyStringSetDefault := setdefault.StaticValue(types.SetValueMust(types.StringType, []attr.Value{}))
+
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "Artie Pipeline resource. This represents a pipeline that syncs data from a single source (e.g., Postgres) to a single destination (e.g., Snowflake).",
 		Attributes: map[string]schema.Attribute{
@@ -78,12 +82,12 @@ func (r *PipelineResource) Schema(ctx context.Context, req resource.SchemaReques
 						"enable_history_mode":    schema.BoolAttribute{Optional: true, Computed: true, Default: booldefault.StaticBool(false), PlanModifiers: []planmodifier.Bool{boolplanmodifier.UseNonNullStateForUnknown()}, MarkdownDescription: "If set to true, we will create an additional table in the destination (suffixed with `__history`) to store all changes to the source table over time."},
 						"disable_replication":    schema.BoolAttribute{Optional: true, Computed: true, Default: booldefault.StaticBool(false), PlanModifiers: []planmodifier.Bool{boolplanmodifier.UseNonNullStateForUnknown()}, MarkdownDescription: "If set to true along with `enable_history_mode`, this table will only replicate to the history table and not the main destination table."},
 						"alias":                  schema.StringAttribute{Optional: true, Computed: true, PlanModifiers: []planmodifier.String{stringplanmodifier.UseNonNullStateForUnknown()}, MarkdownDescription: "An optional alias for the table. If set, this will be the name of the destination table."},
-						"columns_to_exclude":     schema.ListAttribute{Optional: true, Computed: true, ElementType: types.StringType, PlanModifiers: []planmodifier.List{listplanmodifier.UseNonNullStateForUnknown()}, MarkdownDescription: "An optional list of columns to exclude from syncing to the destination."},
-						"columns_to_include":     schema.ListAttribute{Optional: true, Computed: true, ElementType: types.StringType, PlanModifiers: []planmodifier.List{listplanmodifier.UseNonNullStateForUnknown()}, MarkdownDescription: "An optional list of columns to include in replication. If not provided, all columns will be replicated. A pipeline can only have one of `columns_to_include` or `columns_to_exclude` set in any of its tables."},
+						"columns_to_exclude":     schema.SetAttribute{Optional: true, Computed: true, ElementType: types.StringType, Default: emptyStringSetDefault, MarkdownDescription: "An optional set of columns to exclude from syncing to the destination."},
+						"columns_to_include":     schema.SetAttribute{Optional: true, Computed: true, ElementType: types.StringType, Default: emptyStringSetDefault, MarkdownDescription: "An optional set of columns to include in replication. If not provided, all columns will be replicated. A table cannot set both `columns_to_include` and `columns_to_exclude`."},
 						"primary_keys_override":  schema.ListAttribute{Optional: true, Computed: true, ElementType: types.StringType, PlanModifiers: []planmodifier.List{listplanmodifier.UseNonNullStateForUnknown()}, MarkdownDescription: "An optional ordered list of source columns to use as the table's primary key. For Postgres, this requires the table to have REPLICA IDENTITY FULL."},
-						"columns_to_hash":        schema.ListAttribute{Optional: true, Computed: true, ElementType: types.StringType, PlanModifiers: []planmodifier.List{listplanmodifier.UseNonNullStateForUnknown()}, MarkdownDescription: "An optional list of columns to hash in the destination. Values for these columns will be obscured with a one-way hash."},
+						"columns_to_hash":        schema.SetAttribute{Optional: true, Computed: true, ElementType: types.StringType, Default: emptyStringSetDefault, MarkdownDescription: "An optional set of columns to hash in the destination. Values for these columns will be obscured with a one-way hash."},
 						"columns_to_compress":    schema.ListAttribute{Optional: true, Computed: true, ElementType: types.StringType, PlanModifiers: []planmodifier.List{listplanmodifier.UseNonNullStateForUnknown()}, MarkdownDescription: "An optional list of columns to compress using transparent GZIP compression. This can help reduce Kafka payload sizes for columns with large values."},
-						"columns_to_encrypt":     schema.ListAttribute{Optional: true, Computed: true, ElementType: types.StringType, PlanModifiers: []planmodifier.List{listplanmodifier.UseNonNullStateForUnknown()}, MarkdownDescription: "An optional list of columns to encrypt during replication. Requires `encryption_key_uuid` to be set on the pipeline."},
+						"columns_to_encrypt":     schema.SetAttribute{Optional: true, Computed: true, ElementType: types.StringType, Default: emptyStringSetDefault, MarkdownDescription: "An optional set of columns to encrypt during replication. Requires `encryption_key_uuid` to be set on the pipeline."},
 						"encrypt_jsonb_columns":  schema.BoolAttribute{Optional: true, Computed: true, PlanModifiers: []planmodifier.Bool{boolplanmodifier.UseNonNullStateForUnknown()}, MarkdownDescription: "If set to true, all JSONB (struct) columns will be automatically encrypted before writing to the destination. Requires `encryption_key_uuid` to be set on the pipeline."},
 						"skip_deletes":           schema.BoolAttribute{Optional: true, Computed: true, PlanModifiers: []planmodifier.Bool{boolplanmodifier.UseNonNullStateForUnknown()}, MarkdownDescription: "If set to true, we will skip delete events for this table and only process insert and update events."},
 						"unify_across_schemas":   schema.BoolAttribute{Optional: true, Computed: true, PlanModifiers: []planmodifier.Bool{boolplanmodifier.UseNonNullStateForUnknown()}, MarkdownDescription: "If set to true, we will replicate tables with the same name from all schemas into the same destination table. This is only applicable if the source reader has `enable_unify_across_schemas` set to true. You should still specify a schema name where this table exists; we will use that schema to fetch metadata for the table and validate its configuration."},
@@ -418,7 +422,15 @@ func (r *PipelineResource) ValidateConfig(ctx context.Context, req resource.Vali
 					}
 				}
 			}
-			if tfmodels.IsKnown(table.ColumnsToEncrypt) && len(table.ColumnsToEncrypt.Elements()) > 0 {
+			if hasNonEmptySet(table.ExcludeColumns) {
+				if hasNonEmptySet(table.IncludeColumns) {
+					resp.Diagnostics.AddError(
+						"Invalid column filter configuration",
+						fmt.Sprintf("%q table cannot set both `columns_to_exclude` and `columns_to_include`.", tableKey),
+					)
+				}
+			}
+			if hasNonEmptySet(table.ColumnsToEncrypt) {
 				hasColumnsToEncrypt = true
 			}
 			if tfmodels.IsExplicitlyTrue(table.EncryptJSONBColumns) {
@@ -486,6 +498,13 @@ func plannedPartitionBy(partitionType, state types.String) types.String {
 	default:
 		return state
 	}
+}
+
+func hasNonEmptySet(s types.Set) bool {
+	if !tfmodels.IsKnown(s) {
+		return false
+	}
+	return len(s.Elements()) > 0
 }
 
 // clearedRegexPlan returns the plan for a regex whose config value is `value` while the other of its pair is

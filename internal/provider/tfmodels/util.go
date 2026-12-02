@@ -68,6 +68,20 @@ func parseList[T any](ctx context.Context, value types.List) ([]T, diag.Diagnost
 	return elements, diags
 }
 
+func parseOptionalSet[T any](ctx context.Context, value types.Set) (*[]T, diag.Diagnostics) {
+	if value.IsNull() {
+		return nil, nil
+	}
+	if value.IsUnknown() {
+		return nil, nil
+	}
+
+	elements := make([]T, 0, len(value.Elements()))
+	diags := value.ElementsAs(ctx, &elements, false)
+
+	return &elements, diags
+}
+
 // optionalStringListToListValue converts a pointer to a slice of strings to a Terraform List value.
 // If the pointer is nil, it returns an empty list rather than a null list.
 func optionalStringListToListValue(ctx context.Context, value *[]string) (types.List, diag.Diagnostics) {
@@ -76,6 +90,16 @@ func optionalStringListToListValue(ctx context.Context, value *[]string) (types.
 	}
 
 	return types.ListValueFrom(ctx, types.StringType, *value)
+}
+
+// optionalStringListToSetValue converts a pointer to a slice of strings to a Terraform Set value.
+// If the pointer is nil, it returns an empty set rather than a null set.
+func optionalStringListToSetValue(ctx context.Context, value *[]string) (types.Set, diag.Diagnostics) {
+	if value == nil {
+		return types.SetValueFrom(ctx, types.StringType, []types.String{})
+	}
+
+	return types.SetValueFrom(ctx, types.StringType, *value)
 }
 
 func parseOptionalObject[T any](ctx context.Context, value *types.Object) (*T, diag.Diagnostics) {
