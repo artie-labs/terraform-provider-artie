@@ -1440,6 +1440,9 @@ type PayloadsAdvancedTableSettingsPayload struct {
 	// CtidSettings Postgres CTID backfill settings for this table; omitted uses the source reader's backfill defaults.
 	CtidSettings *PayloadsCTIDSettings `json:"ctidSettings,omitempty"`
 
+	// CursorColumn ClickHouse only: the column a MergeTree table is streamed by, an integer, DateTime or DateTime64 that grows with every insert. Leave empty for a ReplacingMergeTree with a version column.
+	CursorColumn *string `json:"cursorColumn,omitempty"`
+
 	// DynamicTableTargetLag How often the latest rows refresh, such as 1 minute (Snowflake TARGET_LAG, Databricks TRIGGER ON UPDATE interval); empty uses Transfer's default. Only used with enableDynamicTable.
 	DynamicTableTargetLag *string `json:"dynamicTableTargetLag,omitempty"`
 
@@ -3797,6 +3800,9 @@ type PayloadsTableAdvancedSettings struct {
 
 	// CtidSettings Postgres CTID backfill settings for this table; omitted uses the source reader's backfill defaults.
 	CtidSettings *PayloadsCTIDSettings `json:"ctidSettings,omitempty"`
+
+	// CursorColumn ClickHouse only: the column a MergeTree table is streamed by, an integer, DateTime or DateTime64 that grows with every insert. Leave empty for a ReplacingMergeTree with a version column.
+	CursorColumn *string `json:"cursorColumn,omitempty"`
 
 	// DynamicTableTargetLag How often the latest rows refresh, such as 1 minute (Snowflake TARGET_LAG, Databricks TRIGGER ON UPDATE interval); empty uses Transfer's default. Only used with enableDynamicTable.
 	DynamicTableTargetLag *string `json:"dynamicTableTargetLag,omitempty"`
