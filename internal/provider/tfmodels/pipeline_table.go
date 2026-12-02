@@ -122,6 +122,7 @@ type Table struct {
 	MergePredicates      types.List   `tfsdk:"merge_predicates"`
 	SoftPartitioning     types.Object `tfsdk:"soft_partitioning"`
 	BackfillHistoryTable types.Bool   `tfsdk:"backfill_history_table"`
+	CursorColumn         types.String `tfsdk:"cursor_column"`
 	CTIDBackfill         types.Bool   `tfsdk:"ctid_backfill"`
 	CTIDChunkSize        types.Int64  `tfsdk:"ctid_chunk_size"`
 	CTIDMaxParallelism   types.Int64  `tfsdk:"ctid_max_parallelism"`
@@ -153,6 +154,7 @@ var TableAttrTypes = map[string]attr.Type{
 	"merge_predicates":       types.ListType{ElemType: types.ObjectType{AttrTypes: MergePredicateAttrTypes}},
 	"soft_partitioning":      types.ObjectType{AttrTypes: SoftPartitioningAttrTypes},
 	"backfill_history_table": types.BoolType,
+	"cursor_column":          types.StringType,
 	"ctid_backfill":          types.BoolType,
 	"ctid_chunk_size":        types.Int64Type,
 	"ctid_max_parallelism":   types.Int64Type,
@@ -253,6 +255,7 @@ func (t Table) ToAPIModel(ctx context.Context) (openapi.PayloadsTablePayload, di
 			MergePredicates:            clientMergePreds,
 			SoftPartitioning:           clientSoftPartitioning,
 			ShouldBackfillHistoryTable: boolPointer(t.BackfillHistoryTable),
+			CursorColumn:               stringPointer(t.CursorColumn),
 			CtidSettings:               clientCTIDSettings,
 			RangeSettings:              clientRangeSettings,
 			SkipBackfill:               boolPointer(t.SkipBackfill),
@@ -341,6 +344,7 @@ func TablesFromAPIModel(ctx context.Context, apiModelTables []openapi.PayloadsTa
 			MergePredicates:      mergePredicates,
 			SoftPartitioning:     softPartitioning,
 			BackfillHistoryTable: boolPointerValueOrFalse(settings.ShouldBackfillHistoryTable),
+			CursorColumn:         types.StringValue(lib.RemovePtr(settings.CursorColumn)),
 			CTIDBackfill:         ctidBackfill,
 			CTIDChunkSize:        ctidChunkSize,
 			CTIDMaxParallelism:   ctidMaxParallelism,

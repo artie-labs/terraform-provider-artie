@@ -3,6 +3,7 @@ package provider
 import (
 	"testing"
 
+	"github.com/google/uuid"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -13,6 +14,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"terraform-provider-artie/internal/lib"
+	"terraform-provider-artie/internal/openapi"
 	"terraform-provider-artie/internal/provider/tfmodels"
 )
 
@@ -179,4 +182,51 @@ func TestPipelineResource_ValidateConfig_ColumnFilters(t *testing.T) {
 		resp := validate(t, nonEmptyA, unknownSet)
 		assert.False(t, resp.Diagnostics.HasError(), "unexpected diagnostics: %v", resp.Diagnostics)
 	}
+}
+
+func TestPipelineSchemaMatchesModel_CursorColumn(t *testing.T) {
+	ctx := t.Context()
+	schemaResp := &resource.SchemaResponse{}
+	(&PipelineResource{}).Schema(ctx, resource.SchemaRequest{}, schemaResp)
+
+	apiModel := openapi.PayloadsFullPipeline{
+		Uuid:             uuid.New(),
+		Name:             "clickhouse-pipeline",
+		SourceReaderUUID: lib.ToPtr(uuid.New()),
+		DestinationUUID:  lib.ToPtr(uuid.New()),
+		AdvancedSettings: openapi.PayloadsPipelineAdvancedSettings{
+			FlushIntervalSeconds: lib.ToPtr(30),
+			BufferRows:           lib.ToPtr(10000),
+			FlushSizeKb:          lib.ToPtr(51200),
+		},
+		Tables: []openapi.PayloadsTable{
+			{
+				Uuid:   lib.ToPtr(uuid.New()),
+				Name:   lib.ToPtr("events"),
+				Schema: lib.ToPtr("analytics"),
+				AdvancedSettings: &openapi.PayloadsTableAdvancedSettings{
+					CursorColumn: lib.ToPtr("created_at"),
+				},
+			},
+		},
+	}
+
+	model, diags := tfmodels.PipelineFromAPIModel(ctx, apiModel)
+	assert.False(t, diags.HasError(), "unexpected diagnostics: %v", diags)
+
+	state := tfsdk.State{
+		Schema: schemaResp.Schema,
+		Raw:    tftypes.NewValue(schemaResp.Schema.Type().TerraformType(ctx), nil),
+	}
+	setDiags := state.Set(ctx, &model)
+	assert.False(t, setDiags.HasError(), "unexpected set diagnostics: %v", setDiags)
+
+	var readBack tfmodels.Pipeline
+	getDiags := state.Get(ctx, &readBack)
+	assert.False(t, getDiags.HasError(), "unexpected get diagnostics: %v", getDiags)
+
+	var tables map[string]tfmodels.Table
+	elemDiags := readBack.Tables.ElementsAs(ctx, &tables, false)
+	assert.False(t, elemDiags.HasError(), "unexpected elements diagnostics: %v", elemDiags)
+	assert.Equal(t, types.StringValue("created_at"), tables["analytics.events"].CursorColumn)
 }

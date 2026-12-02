@@ -301,3 +301,60 @@ func TestTableColumnFilterSetsRoundTrip(t *testing.T) {
 	require.NotNil(t, apiPayload.AdvancedSettings.ColumnsToEncrypt)
 	assert.Empty(t, *apiPayload.AdvancedSettings.ColumnsToEncrypt)
 }
+
+func TestTableCursorColumnRoundTrip(t *testing.T) {
+	{
+		// Populated cursor_column round-trips through ToAPIModel, JSON marshaling, and TablesFromAPIModel.
+		table := Table{
+			Name:         types.StringValue("events"),
+			Schema:       types.StringValue("analytics"),
+			CursorColumn: types.StringValue("created_at"),
+		}
+
+		apiTable, diags := table.ToAPIModel(t.Context())
+		assert.False(t, diags.HasError(), "unexpected diagnostics: %v", diags)
+		assert.NotNil(t, apiTable.AdvancedSettings.CursorColumn)
+		assert.Equal(t, "created_at", *apiTable.AdvancedSettings.CursorColumn)
+
+		apiTables, err := ValidationTables(&[]openapi.PayloadsTablePayload{apiTable})
+		assert.NoError(t, err)
+		tables, diags := TablesFromAPIModel(t.Context(), apiTables)
+		assert.False(t, diags.HasError(), "unexpected diagnostics: %v", diags)
+		assert.Equal(t, types.StringValue("created_at"), tables["analytics.events"].CursorColumn)
+	}
+	{
+		// Nil cursorColumn from the API reads back as an empty string, not null.
+		apiTables := []openapi.PayloadsTable{
+			{
+				Uuid:             ptr(uuid.New()),
+				Name:             ptr("events"),
+				Schema:           ptr("analytics"),
+				AdvancedSettings: &openapi.PayloadsTableAdvancedSettings{},
+			},
+		}
+		tables, diags := TablesFromAPIModel(t.Context(), apiTables)
+		assert.False(t, diags.HasError(), "unexpected diagnostics: %v", diags)
+		assert.Equal(t, types.StringValue(""), tables["analytics.events"].CursorColumn)
+	}
+	{
+		// Unknown/null cursor_column is omitted from the request so an existing value is preserved.
+		for _, val := range []types.String{types.StringUnknown(), types.StringNull()} {
+			apiTable, diags := Table{
+				Name:         types.StringValue("events"),
+				CursorColumn: val,
+			}.ToAPIModel(t.Context())
+			assert.False(t, diags.HasError(), "unexpected diagnostics: %v", diags)
+			assert.Nil(t, apiTable.AdvancedSettings.CursorColumn)
+		}
+	}
+	{
+		// Explicit empty string sends "" so Terraform can clear a previously set cursor_column.
+		apiTable, diags := Table{
+			Name:         types.StringValue("events"),
+			CursorColumn: types.StringValue(""),
+		}.ToAPIModel(t.Context())
+		assert.False(t, diags.HasError(), "unexpected diagnostics: %v", diags)
+		assert.NotNil(t, apiTable.AdvancedSettings.CursorColumn)
+		assert.Equal(t, "", *apiTable.AdvancedSettings.CursorColumn)
+	}
+}
