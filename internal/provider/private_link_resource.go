@@ -329,7 +329,7 @@ func privateLinkPendingWarning(reason string, conn *openapi.PayloadsPrivateLinkC
 }
 
 func checkPrivateLinkDNSReady(conn *openapi.PayloadsPrivateLinkConnection) (bool, error) {
-	switch strings.ToLower(conn.Status) {
+	switch strings.ToLower(string(conn.Status)) {
 	case privateLinkStatusErrored, privateLinkStatusDeclined:
 		if conn.ProvisioningError != nil {
 			if *conn.ProvisioningError != "" {

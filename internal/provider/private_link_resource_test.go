@@ -176,7 +176,7 @@ func TestPrivateLinkCreateWaitsForDNS(t *testing.T) {
 			AvailabilityZoneIds: []string{"use1-az1"},
 			Region:              "us-east-1",
 			Provider:            openapi.EnumsCloudProviderAws,
-			Status:              status,
+			Status:              openapi.EnumsPrivateLinkConnectionStatus(status),
 			DnsEntry:            dns,
 			VpcEndpointId:       vpcEndpointID,
 			ProvisioningError:   provErr,
