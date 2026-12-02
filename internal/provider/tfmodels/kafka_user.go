@@ -43,9 +43,9 @@ func KafkaUserFromAPIModel(clusterUUID string, apiModel openapi.PayloadsKafkaUse
 		UUID:                types.StringValue(apiModel.Uuid.String()),
 		ClusterUUID:         types.StringValue(clusterUUID),
 		Username:            types.StringValue(apiModel.Username),
-		AccessProfile:       types.StringValue(apiModel.AccessProfile),
+		AccessProfile:       types.StringValue(string(apiModel.AccessProfile)),
 		ConsumerGroupPrefix: types.StringValue(apiModel.ConsumerGroupPrefix),
-		Status:              types.StringValue(apiModel.Status),
+		Status:              types.StringValue(string(apiModel.Status)),
 		Password:            password,
 	}
 }
