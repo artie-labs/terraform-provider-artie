@@ -49,7 +49,7 @@ func EncryptionKeyFromAPIModel(apiModel openapi.PayloadsEncryptionKey, key strin
 		Name:        types.StringValue(apiModel.Name),
 		Description: types.StringValue(lib.RemovePtr(apiModel.Description)),
 		KMSKeyUUID:  kmsKeyUUID,
-		Type:        types.StringValue(apiModel.Type),
+		Type:        types.StringValue(string(apiModel.Type)),
 		Key:         types.StringValue(key),
 	}
 }

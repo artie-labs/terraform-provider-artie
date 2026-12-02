@@ -54,9 +54,10 @@ func (e EnumsBackfillStage) Valid() bool {
 
 // Defines values for EnumsCloudProvider.
 const (
-	EnumsCloudProviderAws   EnumsCloudProvider = "aws"
-	EnumsCloudProviderAzure EnumsCloudProvider = "azure"
-	EnumsCloudProviderGcp   EnumsCloudProvider = "gcp"
+	EnumsCloudProviderAws     EnumsCloudProvider = "aws"
+	EnumsCloudProviderAzure   EnumsCloudProvider = "azure"
+	EnumsCloudProviderGcp     EnumsCloudProvider = "gcp"
+	EnumsCloudProviderGeneric EnumsCloudProvider = "generic"
 )
 
 // Valid indicates whether the value is a known member of the EnumsCloudProvider enum.
@@ -67,6 +68,8 @@ func (e EnumsCloudProvider) Valid() bool {
 	case EnumsCloudProviderAzure:
 		return true
 	case EnumsCloudProviderGcp:
+		return true
+	case EnumsCloudProviderGeneric:
 		return true
 	default:
 		return false
@@ -87,6 +90,7 @@ const (
 	EnumsConnectorSlugIceberg     EnumsConnectorSlug = "iceberg"
 	EnumsConnectorSlugKafka       EnumsConnectorSlug = "kafka"
 	EnumsConnectorSlugKeyspaces   EnumsConnectorSlug = "keyspaces"
+	EnumsConnectorSlugKinesis     EnumsConnectorSlug = "kinesis"
 	EnumsConnectorSlugMongodb     EnumsConnectorSlug = "mongodb"
 	EnumsConnectorSlugMotherduck  EnumsConnectorSlug = "motherduck"
 	EnumsConnectorSlugMssql       EnumsConnectorSlug = "mssql"
@@ -128,6 +132,8 @@ func (e EnumsConnectorSlug) Valid() bool {
 		return true
 	case EnumsConnectorSlugKeyspaces:
 		return true
+	case EnumsConnectorSlugKinesis:
+		return true
 	case EnumsConnectorSlugMongodb:
 		return true
 	case EnumsConnectorSlugMotherduck:
@@ -151,6 +157,24 @@ func (e EnumsConnectorSlug) Valid() bool {
 	case EnumsConnectorSlugSmbShare:
 		return true
 	case EnumsConnectorSlugSnowflake:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EnumsEncryptionKeyType.
+const (
+	EnumsEncryptionKeyTypeKms        EnumsEncryptionKeyType = "kms"
+	EnumsEncryptionKeyTypePassphrase EnumsEncryptionKeyType = "passphrase"
+)
+
+// Valid indicates whether the value is a known member of the EnumsEncryptionKeyType enum.
+func (e EnumsEncryptionKeyType) Valid() bool {
+	switch e {
+	case EnumsEncryptionKeyTypeKms:
+		return true
+	case EnumsEncryptionKeyTypePassphrase:
 		return true
 	default:
 		return false
@@ -316,6 +340,48 @@ func (e EnumsKafkaTopicTieredStorageState) Valid() bool {
 	}
 }
 
+// Defines values for EnumsKafkaUserAccessProfile.
+const (
+	EnumsKafkaUserAccessProfileAdmin            EnumsKafkaUserAccessProfile = "admin"
+	EnumsKafkaUserAccessProfileManaged          EnumsKafkaUserAccessProfile = "managed"
+	EnumsKafkaUserAccessProfileProducerConsumer EnumsKafkaUserAccessProfile = "producer_consumer"
+)
+
+// Valid indicates whether the value is a known member of the EnumsKafkaUserAccessProfile enum.
+func (e EnumsKafkaUserAccessProfile) Valid() bool {
+	switch e {
+	case EnumsKafkaUserAccessProfileAdmin:
+		return true
+	case EnumsKafkaUserAccessProfileManaged:
+		return true
+	case EnumsKafkaUserAccessProfileProducerConsumer:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EnumsKafkaUserStatus.
+const (
+	EnumsKafkaUserStatusActive   EnumsKafkaUserStatus = "active"
+	EnumsKafkaUserStatusDeleting EnumsKafkaUserStatus = "deleting"
+	EnumsKafkaUserStatusPending  EnumsKafkaUserStatus = "pending"
+)
+
+// Valid indicates whether the value is a known member of the EnumsKafkaUserStatus enum.
+func (e EnumsKafkaUserStatus) Valid() bool {
+	switch e {
+	case EnumsKafkaUserStatusActive:
+		return true
+	case EnumsKafkaUserStatusDeleting:
+		return true
+	case EnumsKafkaUserStatusPending:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for EnumsMSSQLArchiveLocationType.
 const (
 	EnumsMSSQLArchiveLocationTypeAzureBlob EnumsMSSQLArchiveLocationType = "azure_blob"
@@ -352,6 +418,33 @@ func (e EnumsPipelineStatus) Valid() bool {
 	case EnumsPipelineStatusRunning:
 		return true
 	case EnumsPipelineStatusTransferPaused:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EnumsPrivateLinkConnectionStatus.
+const (
+	EnumsPrivateLinkConnectionStatusAvailable         EnumsPrivateLinkConnectionStatus = "available"
+	EnumsPrivateLinkConnectionStatusDeclined          EnumsPrivateLinkConnectionStatus = "declined"
+	EnumsPrivateLinkConnectionStatusErrored           EnumsPrivateLinkConnectionStatus = "errored"
+	EnumsPrivateLinkConnectionStatusPendingAcceptance EnumsPrivateLinkConnectionStatus = "pending acceptance"
+	EnumsPrivateLinkConnectionStatusUnderReview       EnumsPrivateLinkConnectionStatus = "under review"
+)
+
+// Valid indicates whether the value is a known member of the EnumsPrivateLinkConnectionStatus enum.
+func (e EnumsPrivateLinkConnectionStatus) Valid() bool {
+	switch e {
+	case EnumsPrivateLinkConnectionStatusAvailable:
+		return true
+	case EnumsPrivateLinkConnectionStatusDeclined:
+		return true
+	case EnumsPrivateLinkConnectionStatusErrored:
+		return true
+	case EnumsPrivateLinkConnectionStatusPendingAcceptance:
+		return true
+	case EnumsPrivateLinkConnectionStatusUnderReview:
 		return true
 	default:
 		return false
@@ -1123,6 +1216,9 @@ type EnumsCloudProvider string
 // EnumsConnectorSlug defines model for EnumsConnectorSlug.
 type EnumsConnectorSlug string
 
+// EnumsEncryptionKeyType defines model for EnumsEncryptionKeyType.
+type EnumsEncryptionKeyType string
+
 // EnumsKafkaACLOperation defines model for EnumsKafkaACLOperation.
 type EnumsKafkaACLOperation string
 
@@ -1141,11 +1237,20 @@ type EnumsKafkaStatus string
 // EnumsKafkaTopicTieredStorageState defines model for EnumsKafkaTopicTieredStorageState.
 type EnumsKafkaTopicTieredStorageState string
 
+// EnumsKafkaUserAccessProfile defines model for EnumsKafkaUserAccessProfile.
+type EnumsKafkaUserAccessProfile string
+
+// EnumsKafkaUserStatus defines model for EnumsKafkaUserStatus.
+type EnumsKafkaUserStatus string
+
 // EnumsMSSQLArchiveLocationType defines model for EnumsMSSQLArchiveLocationType.
 type EnumsMSSQLArchiveLocationType string
 
 // EnumsPipelineStatus defines model for EnumsPipelineStatus.
 type EnumsPipelineStatus string
+
+// EnumsPrivateLinkConnectionStatus defines model for EnumsPrivateLinkConnectionStatus.
+type EnumsPrivateLinkConnectionStatus string
 
 // EnumsSourceReaderStatus defines model for EnumsSourceReaderStatus.
 type EnumsSourceReaderStatus string
@@ -1329,7 +1434,7 @@ type PayloadsAdvancedPipelineSettingsPayload struct {
 	// DynamoDBBackfillConfig DynamoDB sources only: how backfills read the table from a DynamoDB export to S3.
 	DynamoDBBackfillConfig *PayloadsDynamoDBSnapshotConfig `json:"dynamoDBBackfillConfig,omitempty"`
 
-	// EnableSoftDelete When true, rows deleted in the source are kept and marked in an __artie_delete column instead of being deleted.
+	// EnableSoftDelete When true, rows deleted in the source are kept and marked in an __artie_delete column instead of being deleted. Not supported for S3, GCS, Delta Lake, ClickHouse or Kafka destinations, which still delete the rows.
 	EnableSoftDelete *bool `json:"enableSoftDelete,omitempty"`
 
 	// FlushIntervalSeconds Seconds between flushes to the destination, 5 to 86400; 0 or left out keeps the current value. Transfer flushes sooner when bufferRows or flushSizeKb is reached.
@@ -1440,6 +1545,12 @@ type PayloadsAdvancedTableSettingsPayload struct {
 	// CtidSettings Postgres CTID backfill settings for this table; omitted uses the source reader's backfill defaults.
 	CtidSettings *PayloadsCTIDSettings `json:"ctidSettings,omitempty"`
 
+	// CursorColumn ClickHouse only: the column a MergeTree table is streamed by, an integer, DateTime or DateTime64 that grows with every insert. Leave empty for a ReplacingMergeTree with a version column.
+	CursorColumn *string `json:"cursorColumn,omitempty"`
+
+	// DisableParquetVectorization Iceberg destinations only: disable Parquet vectorized reading for this table.
+	DisableParquetVectorization *bool `json:"disableParquetVectorization,omitempty"`
+
 	// DynamicTableTargetLag How often the latest rows refresh, such as 1 minute (Snowflake TARGET_LAG, Databricks TRIGGER ON UPDATE interval); empty uses Transfer's default. Only used with enableDynamicTable.
 	DynamicTableTargetLag *string `json:"dynamicTableTargetLag,omitempty"`
 
@@ -1463,6 +1574,9 @@ type PayloadsAdvancedTableSettingsPayload struct {
 
 	// FlushSizeKb Buffered data, in KB, that triggers a flush to the destination, up to 1.5 GB. Only used, and required, with individualDeployment.
 	FlushSizeKb *int `json:"flushSizeKb,omitempty"`
+
+	// IcebergPartitionSpec Iceberg destinations only: partition fields applied when Transfer creates the table or while it is still empty. Changing it later does not repartition existing data.
+	IcebergPartitionSpec *[]PayloadsIcebergPartitionField `json:"icebergPartitionSpec,omitempty"`
 
 	// IncludeColumns The only source columns to write to the destination. Can't be combined with excludeColumns.
 	IncludeColumns *[]string `json:"includeColumns,omitempty"`
@@ -1512,7 +1626,7 @@ type PayloadsAdvancedTableSettingsPayload struct {
 	// UnifyAcrossDatabases When the source reader unifies across databases, this table is read from every matching database into one destination table. Only PlanetScale reads it per table.
 	UnifyAcrossDatabases *bool `json:"unifyAcrossDatabases,omitempty"`
 
-	// UnifyAcrossSchemas Postgres, MySQL and Oracle: when the source reader unifies across schemas, this table is read from every matching schema into one destination table.
+	// UnifyAcrossSchemas Postgres, MySQL, Oracle and CockroachDB: when the source reader unifies across schemas, this table is read from every matching schema into one destination table.
 	UnifyAcrossSchemas *bool `json:"unifyAcrossSchemas,omitempty"`
 }
 
@@ -1931,7 +2045,7 @@ type PayloadsEncryptionKey struct {
 	Name string `json:"name"`
 
 	// Type How the key was made: passphrase for an Artie-generated passphrase, kms for a data key generated with the customer's AWS KMS key.
-	Type string `json:"type"`
+	Type EnumsEncryptionKeyType `json:"type"`
 
 	// UpdatedAt When the key was last changed.
 	UpdatedAt *time.Time `json:"updatedAt,omitempty"`
@@ -1958,7 +2072,7 @@ type PayloadsEncryptionKeyDetail struct {
 	Name string `json:"name"`
 
 	// Type How the key was made: passphrase for an Artie-generated passphrase, kms for a data key generated with the customer's AWS KMS key.
-	Type string `json:"type"`
+	Type EnumsEncryptionKeyType `json:"type"`
 
 	// UpdatedAt When the key was last changed.
 	UpdatedAt *time.Time `json:"updatedAt,omitempty"`
@@ -2100,6 +2214,13 @@ type PayloadsFullPipeline struct {
 
 	// Uuid The pipeline's UUID.
 	Uuid openapi_types.UUID `json:"uuid"`
+}
+
+// PayloadsIcebergPartitionField defines model for PayloadsIcebergPartitionField.
+type PayloadsIcebergPartitionField struct {
+	Name         *string `json:"name,omitempty"`
+	SourceColumn *string `json:"sourceColumn,omitempty"`
+	Transform    *string `json:"transform,omitempty"`
 }
 
 // PayloadsIngestionAPIKey defines model for PayloadsIngestionAPIKey.
@@ -2262,10 +2383,10 @@ type PayloadsKafkaClusterChange struct {
 	Summary string `json:"summary"`
 }
 
-// PayloadsKafkaClusterChangeField The setting the change is to. The other fields already show its new value.
+// PayloadsKafkaClusterChangeField defines model for PayloadsKafkaClusterChangeField.
 type PayloadsKafkaClusterChangeField string
 
-// PayloadsKafkaClusterChangeState Applying until the apply's time limit after the save has passed (15 minutes plus a broker roll per broker, plus 5 minutes), then failed: the apply failed or was lost. Saving the same value again retries it.
+// PayloadsKafkaClusterChangeState defines model for PayloadsKafkaClusterChangeState.
 type PayloadsKafkaClusterChangeState string
 
 // PayloadsKafkaClusterManaged defines model for PayloadsKafkaClusterManaged.
@@ -2678,8 +2799,8 @@ type PayloadsKafkaTopicTieredStorage struct {
 
 // PayloadsKafkaUser defines model for PayloadsKafkaUser.
 type PayloadsKafkaUser struct {
-	// AccessProfile What the user can do: producer_consumer or admin.
-	AccessProfile string `json:"accessProfile"`
+	// AccessProfile What the user can do: producer_consumer or admin. Never managed, since Managed Kafka clusters' users come from the managed user endpoints.
+	AccessProfile EnumsKafkaUserAccessProfile `json:"accessProfile"`
 
 	// ConsumerGroupPrefix The prefix a producer_consumer user's consumer group IDs must start with to read. Admin users can read any group.
 	ConsumerGroupPrefix string `json:"consumerGroupPrefix"`
@@ -2688,7 +2809,7 @@ type PayloadsKafkaUser struct {
 	CreatedAt time.Time `json:"createdAt"`
 
 	// Status pending until the user is ready, then active; deleting while it's being removed.
-	Status string `json:"status"`
+	Status EnumsKafkaUserStatus `json:"status"`
 
 	// Username The Kafka username clients log in with.
 	Username string `json:"username"`
@@ -3208,7 +3329,7 @@ type PayloadsPrivateLinkConnection struct {
 	Region string `json:"region"`
 
 	// Status Where the connection is in review and provisioning.
-	Status string `json:"status"`
+	Status EnumsPrivateLinkConnectionStatus `json:"status"`
 
 	// UpdatedAt When the connection was last changed.
 	UpdatedAt time.Time `json:"updatedAt"`
@@ -3533,7 +3654,7 @@ type PayloadsSourceReaderSettingsPayload struct {
 	// BackfillBatchSize Rows read per batch during backfills, also used as the Postgres streaming batch size. At most 50,000; new source readers start at 25,000.
 	BackfillBatchSize *int `json:"backfillBatchSize,omitempty"`
 
-	// BackfillDefaults Default backfill tuning for this source reader's tables; a table's own backfill settings take precedence.
+	// BackfillDefaults Default backfill tuning for this source reader's tables; a table's own backfill settings take precedence. CockroachDB, Keyspaces, Snowflake and ClickHouse sources ignore it, since their backfills always read in primary key order.
 	BackfillDefaults *PayloadsBackfillDefaultsPayload `json:"backfillDefaults,omitempty"`
 
 	// CollectionScopedMode MongoDB only: open one change stream per collection. Order is kept within each collection but not across them.
@@ -3695,6 +3816,24 @@ type PayloadsSpecificConfig struct {
 	// IcebergFormatVersion Iceberg only: the format new tables are created with on REST catalogs with the native engine; empty means v2. Tables can't be downgraded from v3.
 	IcebergFormatVersion *PayloadsSpecificConfigIcebergFormatVersion `json:"icebergFormatVersion,omitempty"`
 
+	// IcebergJSONAsVariant Iceberg only: store JSON columns as v3 VARIANT instead of strings. Requires native engine, format v3, and a non-S3 Tables catalog.
+	IcebergJSONAsVariant *bool `json:"icebergJSONAsVariant,omitempty"`
+
+	// IcebergMetadataCompression Iceberg only: metadata compression codec (none, gzip, or zstd on native engine).
+	IcebergMetadataCompression *string `json:"icebergMetadataCompression,omitempty"`
+
+	// IcebergParquetCompression Iceberg only: Parquet compression codec (zstd, snappy, gzip, lz4, brotli, uncompressed).
+	IcebergParquetCompression *string `json:"icebergParquetCompression,omitempty"`
+
+	// IcebergParquetCompressionLevel Iceberg only: Parquet compression level.
+	IcebergParquetCompressionLevel *int `json:"icebergParquetCompressionLevel,omitempty"`
+
+	// IcebergTableProperties Iceberg only: additional Iceberg table properties applied on table creation.
+	IcebergTableProperties *map[string]string `json:"icebergTableProperties,omitempty"`
+
+	// IcebergTargetFileSizeMB Iceberg only: target Parquet file size in MB (write.target-file-size-bytes).
+	IcebergTargetFileSizeMB *int `json:"icebergTargetFileSizeMB,omitempty"`
+
 	// Schema Destination schema for every table when useSameSchemaAsSource is false.
 	Schema *string `json:"schema,omitempty"`
 
@@ -3798,6 +3937,12 @@ type PayloadsTableAdvancedSettings struct {
 	// CtidSettings Postgres CTID backfill settings for this table; omitted uses the source reader's backfill defaults.
 	CtidSettings *PayloadsCTIDSettings `json:"ctidSettings,omitempty"`
 
+	// CursorColumn ClickHouse only: the column a MergeTree table is streamed by, an integer, DateTime or DateTime64 that grows with every insert. Leave empty for a ReplacingMergeTree with a version column.
+	CursorColumn *string `json:"cursorColumn,omitempty"`
+
+	// DisableParquetVectorization Iceberg only: disable vectorized Parquet reads during merges for this table.
+	DisableParquetVectorization *bool `json:"disableParquetVectorization,omitempty"`
+
 	// DynamicTableTargetLag How often the latest rows refresh, such as 1 minute (Snowflake TARGET_LAG, Databricks TRIGGER ON UPDATE interval); empty uses Transfer's default. Only used with enableDynamicTable.
 	DynamicTableTargetLag *string `json:"dynamicTableTargetLag,omitempty"`
 
@@ -3825,6 +3970,9 @@ type PayloadsTableAdvancedSettings struct {
 	// FlushSizeKb Buffered data, in KB, that triggers a flush to the destination, up to 1.5 GB.
 	FlushSizeKb                     *int      `json:"flushSizeKb,omitempty"`
 	HistoryTableBackfillFromSchemas *[]string `json:"historyTableBackfillFromSchemas,omitempty"`
+
+	// IcebergPartitionSpec Iceberg only: partition transforms applied when Transfer creates this table or while it is still empty. Changing it later does not repartition existing data.
+	IcebergPartitionSpec *[]PayloadsIcebergPartitionField `json:"icebergPartitionSpec,omitempty"`
 
 	// IncludeColumns The only source columns to write to the destination. Can't be combined with excludeColumns.
 	IncludeColumns *[]string `json:"includeColumns,omitempty"`
@@ -3886,8 +4034,32 @@ type PayloadsTableAdvancedSettings struct {
 	// UnifyAcrossDatabases When the source reader unifies across databases, this table is read from every matching database into one destination table. Only PlanetScale reads it per table.
 	UnifyAcrossDatabases *bool `json:"unifyAcrossDatabases,omitempty"`
 
-	// UnifyAcrossSchemas Postgres, MySQL and Oracle: when the source reader unifies across schemas, this table is read from every matching schema into one destination table.
+	// UnifyAcrossSchemas Postgres, MySQL, Oracle and CockroachDB: when the source reader unifies across schemas, this table is read from every matching schema into one destination table.
 	UnifyAcrossSchemas *bool `json:"unifyAcrossSchemas,omitempty"`
+}
+
+// PayloadsTablePatchPayload defines model for PayloadsTablePatchPayload.
+type PayloadsTablePatchPayload struct {
+	// AdvancedSettings Table settings to change; omitted fields keep their current values. Lists (such as excludeColumns) and nested objects (softPartitioning, rangeSettings, ctidSettings, partitionRangeSettings) replace the current value whole.
+	AdvancedSettings *PayloadsAdvancedTableSettingsPayload `json:"advancedSettings,omitempty"`
+
+	// EnableHistoryMode When true, every change is also written to a <table>__history table. Omitted keeps the current value.
+	EnableHistoryMode *bool `json:"enableHistoryMode,omitempty"`
+
+	// IndividualDeployment When true, the table runs in its own Transfer deployment, which allows per-table resources and flush settings. Omitted keeps the current value.
+	IndividualDeployment *bool `json:"individualDeployment,omitempty"`
+
+	// Name The source table's name. Required without a uuid. It identifies the table and can't rename it.
+	Name *string `json:"name,omitempty"`
+
+	// Schema The source table's schema; for MySQL, its database. It identifies the table and can't change it.
+	Schema *string `json:"schema,omitempty"`
+
+	// Status Set to paused to pause a streaming table or streaming to resume a paused one; other changes are refused. Omitted keeps the current status. Not allowed on a new table, which starts as draft.
+	Status *string `json:"status,omitempty"`
+
+	// Uuid The table's UUID from pipeline_detail. Without it, the table is matched by name and schema (or name alone, for DocumentDB, ClickHouse and MongoDB sources that aren't deployment-scoped), and added when none matches.
+	Uuid *openapi_types.UUID `json:"uuid,omitempty"`
 }
 
 // PayloadsTablePayload defines model for PayloadsTablePayload.
@@ -5073,7 +5245,7 @@ type RouterCreateKafkaTopicRequest struct {
 // RouterCreateKafkaUserRequest defines model for RouterCreateKafkaUserRequest.
 type RouterCreateKafkaUserRequest struct {
 	// AccessProfile Must be producer_consumer; create admin-profile users with POST /kafka-clusters/{uuid}/admin-users.
-	AccessProfile string `json:"accessProfile"`
+	AccessProfile EnumsKafkaUserAccessProfile `json:"accessProfile"`
 
 	// Username Lowercase letters, digits, '.' and '-', at most 64 characters. Each '.'-separated part starts and ends with a letter or digit. admin, artie and names starting with artie-kafka- are reserved.
 	Username string `json:"username"`
@@ -5285,7 +5457,7 @@ type RouterPipelineBackfillRequest struct {
 	// BackfillBatchSize Optional rows per batch. Saved as the pipeline's backfill batch size before the backfill starts, so later backfills use it too.
 	BackfillBatchSize *int `json:"backfillBatchSize,omitempty"`
 
-	// BackfillDefaults Optional backfill speed. Saved as the pipeline's backfill speed before the backfill starts, so later backfills use it too.
+	// BackfillDefaults Optional backfill speed. Saved as the pipeline's backfill speed before the backfill starts, so later backfills use it too. CockroachDB, Keyspaces, Snowflake and ClickHouse sources ignore it.
 	BackfillDefaults *PayloadsBackfillDefaultsPayload `json:"backfillDefaults,omitempty"`
 
 	// BackfillFromDatabases Optional source databases to backfill for regular-table backfills. Requires beforeBackfill to be the empty-string do-nothing option.
@@ -5391,6 +5563,12 @@ type RouterPipelineUpdateStatusRequest struct {
 // RouterPipelineUpdateStatusResponse defines model for RouterPipelineUpdateStatusResponse.
 type RouterPipelineUpdateStatusResponse struct {
 	Pipeline PayloadsFullPipeline `json:"pipeline"`
+}
+
+// RouterPipelineUpdateTablesRequest defines model for RouterPipelineUpdateTablesRequest.
+type RouterPipelineUpdateTablesRequest struct {
+	// Tables The tables to change or add. Tables left out stay as they are; this can't remove a table.
+	Tables []PayloadsTablePatchPayload `json:"tables"`
 }
 
 // RouterPipelineUpdateWithSourceReaderRequest defines model for RouterPipelineUpdateWithSourceReaderRequest.
@@ -6047,6 +6225,9 @@ type PipelineStartJSONRequestBody = RouterPipelineStartRequest
 
 // PipelineUpdateStatusJSONRequestBody defines body for PipelineUpdateStatus for application/json ContentType.
 type PipelineUpdateStatusJSONRequestBody = RouterPipelineUpdateStatusRequest
+
+// PipelineUpdateTablesJSONRequestBody defines body for PipelineUpdateTables for application/json ContentType.
+type PipelineUpdateTablesJSONRequestBody = RouterPipelineUpdateTablesRequest
 
 // PipelineUpdateWithSourceReaderJSONRequestBody defines body for PipelineUpdateWithSourceReader for application/json ContentType.
 type PipelineUpdateWithSourceReaderJSONRequestBody = RouterPipelineUpdateWithSourceReaderRequest
@@ -8572,6 +8753,24 @@ type ClientInterface interface {
 	// Corresponds with POST /pipelines/{uuid}/status (the `PipelineUpdateStatus` operationId).
 	PipelineUpdateStatus(ctx context.Context, uuid string, body PipelineUpdateStatusJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// PipelineUpdateTablesWithBody Add or change pipeline tables
+	//
+	// Adds tables to the pipeline and changes the settings of tables it has, leaving the rest of the pipeline and its other tables as they are. A table is named by uuid, or by name and schema (name alone for DocumentDB, ClickHouse and MongoDB sources that aren't deployment-scoped); one that matches no saved table is added as a draft. Omitted fields keep their current values. Status can only move between streaming and paused. The change is saved but not deployed: call POST /pipelines/{uuid}/start to deploy it. Returns 409 if the pipeline's tables changed while the request was handled; read them again and retry.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PATCH /pipelines/{uuid}/tables (the `PipelineUpdateTables` operationId).
+	PipelineUpdateTablesWithBody(ctx context.Context, uuid string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PipelineUpdateTables Add or change pipeline tables
+	//
+	// Adds tables to the pipeline and changes the settings of tables it has, leaving the rest of the pipeline and its other tables as they are. A table is named by uuid, or by name and schema (name alone for DocumentDB, ClickHouse and MongoDB sources that aren't deployment-scoped); one that matches no saved table is added as a draft. Omitted fields keep their current values. Status can only move between streaming and paused. The change is saved but not deployed: call POST /pipelines/{uuid}/start to deploy it. Returns 409 if the pipeline's tables changed while the request was handled; read them again and retry.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PATCH /pipelines/{uuid}/tables (the `PipelineUpdateTables` operationId).
+	PipelineUpdateTables(ctx context.Context, uuid string, body PipelineUpdateTablesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// PipelineUpdateWithSourceReaderWithBody Update pipeline with source reader
 	//
 	// Updates pipeline and optionally its source reader in one request. Accepts gzip-encoded body.
@@ -8788,7 +8987,7 @@ type ClientInterface interface {
 
 	// SourceReaderShare Share a source reader
 	//
-	// Turns a dedicated source reader into a shared one that other pipelines can use, without a backfill. Its tables are taken from its pipeline, and a running pipeline is redeployed, which restarts the reader once. The source reader can't be shared while its pipeline publishes to a Kafka destination, is deploying, is backfilling a table or is being migrated.
+	// Turns a dedicated source reader into a shared one that other pipelines can use, without a backfill. Its tables are taken from its pipeline, and a running pipeline is redeployed, which restarts the reader once. A source reader whose UUID differs from its pipeline's keeps its position on the pipeline's volume, so its pipeline must be paused, with its reader stopped, and the shared reader starts once it's next deployed, such as when the pipeline resumes or another pipeline joins it; one on a draft pipeline can't be shared until the pipeline is deployed and paused. Once shared, it can't be unshared or moved to another data plane, and pipelines on it can't switch to another source reader, except a draft whose source is replaced, since it keeps its offsets on its pipeline's volume. The source reader can't be shared while its pipeline publishes to a Kafka destination, is deploying, is backfilling a table, is being migrated or runs on another chart than its data plane's, nor when it reads from S3 or ClickHouse.
 	//
 	// Corresponds with POST /source-readers/{uuid}/share (the `SourceReaderShare` operationId).
 	SourceReaderShare(ctx context.Context, uuid string, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -11710,6 +11909,44 @@ func (c *Client) PipelineUpdateStatus(ctx context.Context, uuid string, body Pip
 	return c.Client.Do(req)
 }
 
+// PipelineUpdateTablesWithBody Add or change pipeline tables
+//
+// Adds tables to the pipeline and changes the settings of tables it has, leaving the rest of the pipeline and its other tables as they are. A table is named by uuid, or by name and schema (name alone for DocumentDB, ClickHouse and MongoDB sources that aren't deployment-scoped); one that matches no saved table is added as a draft. Omitted fields keep their current values. Status can only move between streaming and paused. The change is saved but not deployed: call POST /pipelines/{uuid}/start to deploy it. Returns 409 if the pipeline's tables changed while the request was handled; read them again and retry.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PATCH /pipelines/{uuid}/tables (the `PipelineUpdateTables` operationId).
+func (c *Client) PipelineUpdateTablesWithBody(ctx context.Context, uuid string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPipelineUpdateTablesRequestWithBody(c.Server, uuid, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PipelineUpdateTables Add or change pipeline tables
+//
+// Adds tables to the pipeline and changes the settings of tables it has, leaving the rest of the pipeline and its other tables as they are. A table is named by uuid, or by name and schema (name alone for DocumentDB, ClickHouse and MongoDB sources that aren't deployment-scoped); one that matches no saved table is added as a draft. Omitted fields keep their current values. Status can only move between streaming and paused. The change is saved but not deployed: call POST /pipelines/{uuid}/start to deploy it. Returns 409 if the pipeline's tables changed while the request was handled; read them again and retry.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PATCH /pipelines/{uuid}/tables (the `PipelineUpdateTables` operationId).
+func (c *Client) PipelineUpdateTables(ctx context.Context, uuid string, body PipelineUpdateTablesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPipelineUpdateTablesRequest(c.Server, uuid, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // PipelineUpdateWithSourceReaderWithBody Update pipeline with source reader
 //
 // Updates pipeline and optionally its source reader in one request. Accepts gzip-encoded body.
@@ -12186,7 +12423,7 @@ func (c *Client) SourceReaderDeploy(ctx context.Context, uuid string, reqEditors
 
 // SourceReaderShare Share a source reader
 //
-// Turns a dedicated source reader into a shared one that other pipelines can use, without a backfill. Its tables are taken from its pipeline, and a running pipeline is redeployed, which restarts the reader once. The source reader can't be shared while its pipeline publishes to a Kafka destination, is deploying, is backfilling a table or is being migrated.
+// Turns a dedicated source reader into a shared one that other pipelines can use, without a backfill. Its tables are taken from its pipeline, and a running pipeline is redeployed, which restarts the reader once. A source reader whose UUID differs from its pipeline's keeps its position on the pipeline's volume, so its pipeline must be paused, with its reader stopped, and the shared reader starts once it's next deployed, such as when the pipeline resumes or another pipeline joins it; one on a draft pipeline can't be shared until the pipeline is deployed and paused. Once shared, it can't be unshared or moved to another data plane, and pipelines on it can't switch to another source reader, except a draft whose source is replaced, since it keeps its offsets on its pipeline's volume. The source reader can't be shared while its pipeline publishes to a Kafka destination, is deploying, is backfilling a table, is being migrated or runs on another chart than its data plane's, nor when it reads from S3 or ClickHouse.
 //
 // Corresponds with POST /source-readers/{uuid}/share (the `SourceReaderShare` operationId).
 func (c *Client) SourceReaderShare(ctx context.Context, uuid string, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -17322,6 +17559,53 @@ func NewPipelineUpdateStatusRequestWithBody(server string, uuid string, contentT
 	return req, nil
 }
 
+// NewPipelineUpdateTablesRequest calls the generic PipelineUpdateTables builder with application/json body
+func NewPipelineUpdateTablesRequest(server string, uuid string, body PipelineUpdateTablesJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPipelineUpdateTablesRequestWithBody(server, uuid, "application/json", bodyReader)
+}
+
+// NewPipelineUpdateTablesRequestWithBody constructs an http.Request for the PipelineUpdateTables method, with any body, and a specified content type
+func NewPipelineUpdateTablesRequestWithBody(server string, uuid string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "uuid", uuid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/pipelines/%s/tables", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPatch, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewPipelineUpdateWithSourceReaderRequest calls the generic PipelineUpdateWithSourceReader builder with application/json body
 func NewPipelineUpdateWithSourceReaderRequest(server string, uuid string, body PipelineUpdateWithSourceReaderJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -19723,6 +20007,24 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /pipelines/{uuid}/status (the `PipelineUpdateStatus` operationId).
 	PipelineUpdateStatusWithResponse(ctx context.Context, uuid string, body PipelineUpdateStatusJSONRequestBody, reqEditors ...RequestEditorFn) (*PipelineUpdateStatusResponse, error)
 
+	// PipelineUpdateTablesWithBodyWithResponse Add or change pipeline tables
+	//
+	// Adds tables to the pipeline and changes the settings of tables it has, leaving the rest of the pipeline and its other tables as they are. A table is named by uuid, or by name and schema (name alone for DocumentDB, ClickHouse and MongoDB sources that aren't deployment-scoped); one that matches no saved table is added as a draft. Omitted fields keep their current values. Status can only move between streaming and paused. The change is saved but not deployed: call POST /pipelines/{uuid}/start to deploy it. Returns 409 if the pipeline's tables changed while the request was handled; read them again and retry.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PATCH /pipelines/{uuid}/tables (the `PipelineUpdateTables` operationId).
+	PipelineUpdateTablesWithBodyWithResponse(ctx context.Context, uuid string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PipelineUpdateTablesResponse, error)
+
+	// PipelineUpdateTablesWithResponse Add or change pipeline tables
+	//
+	// Adds tables to the pipeline and changes the settings of tables it has, leaving the rest of the pipeline and its other tables as they are. A table is named by uuid, or by name and schema (name alone for DocumentDB, ClickHouse and MongoDB sources that aren't deployment-scoped); one that matches no saved table is added as a draft. Omitted fields keep their current values. Status can only move between streaming and paused. The change is saved but not deployed: call POST /pipelines/{uuid}/start to deploy it. Returns 409 if the pipeline's tables changed while the request was handled; read them again and retry.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PATCH /pipelines/{uuid}/tables (the `PipelineUpdateTables` operationId).
+	PipelineUpdateTablesWithResponse(ctx context.Context, uuid string, body PipelineUpdateTablesJSONRequestBody, reqEditors ...RequestEditorFn) (*PipelineUpdateTablesResponse, error)
+
 	// PipelineUpdateWithSourceReaderWithBodyWithResponse Update pipeline with source reader
 	//
 	// Updates pipeline and optionally its source reader in one request. Accepts gzip-encoded body.
@@ -19959,7 +20261,7 @@ type ClientWithResponsesInterface interface {
 
 	// SourceReaderShareWithResponse Share a source reader
 	//
-	// Turns a dedicated source reader into a shared one that other pipelines can use, without a backfill. Its tables are taken from its pipeline, and a running pipeline is redeployed, which restarts the reader once. The source reader can't be shared while its pipeline publishes to a Kafka destination, is deploying, is backfilling a table or is being migrated.
+	// Turns a dedicated source reader into a shared one that other pipelines can use, without a backfill. Its tables are taken from its pipeline, and a running pipeline is redeployed, which restarts the reader once. A source reader whose UUID differs from its pipeline's keeps its position on the pipeline's volume, so its pipeline must be paused, with its reader stopped, and the shared reader starts once it's next deployed, such as when the pipeline resumes or another pipeline joins it; one on a draft pipeline can't be shared until the pipeline is deployed and paused. Once shared, it can't be unshared or moved to another data plane, and pipelines on it can't switch to another source reader, except a draft whose source is replaced, since it keeps its offsets on its pipeline's volume. The source reader can't be shared while its pipeline publishes to a Kafka destination, is deploying, is backfilling a table, is being migrated or runs on another chart than its data plane's, nor when it reads from S3 or ClickHouse.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -24272,6 +24574,47 @@ func (r PipelineUpdateStatusResponse) ContentType() string {
 	return ""
 }
 
+type PipelineUpdateTablesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *PayloadsFullPipeline
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r PipelineUpdateTablesResponse) GetJSON200() *PayloadsFullPipeline {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r PipelineUpdateTablesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r PipelineUpdateTablesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PipelineUpdateTablesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PipelineUpdateTablesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type PipelineUpdateWithSourceReaderResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -27561,6 +27904,36 @@ func (c *ClientWithResponses) PipelineUpdateStatusWithResponse(ctx context.Conte
 	return ParsePipelineUpdateStatusResponse(rsp)
 }
 
+// PipelineUpdateTablesWithBodyWithResponse Add or change pipeline tables
+//
+// Adds tables to the pipeline and changes the settings of tables it has, leaving the rest of the pipeline and its other tables as they are. A table is named by uuid, or by name and schema (name alone for DocumentDB, ClickHouse and MongoDB sources that aren't deployment-scoped); one that matches no saved table is added as a draft. Omitted fields keep their current values. Status can only move between streaming and paused. The change is saved but not deployed: call POST /pipelines/{uuid}/start to deploy it. Returns 409 if the pipeline's tables changed while the request was handled; read them again and retry.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PATCH /pipelines/{uuid}/tables (the `PipelineUpdateTables` operationId).
+func (c *ClientWithResponses) PipelineUpdateTablesWithBodyWithResponse(ctx context.Context, uuid string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PipelineUpdateTablesResponse, error) {
+	rsp, err := c.PipelineUpdateTablesWithBody(ctx, uuid, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePipelineUpdateTablesResponse(rsp)
+}
+
+// PipelineUpdateTablesWithResponse Add or change pipeline tables
+//
+// Adds tables to the pipeline and changes the settings of tables it has, leaving the rest of the pipeline and its other tables as they are. A table is named by uuid, or by name and schema (name alone for DocumentDB, ClickHouse and MongoDB sources that aren't deployment-scoped); one that matches no saved table is added as a draft. Omitted fields keep their current values. Status can only move between streaming and paused. The change is saved but not deployed: call POST /pipelines/{uuid}/start to deploy it. Returns 409 if the pipeline's tables changed while the request was handled; read them again and retry.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PATCH /pipelines/{uuid}/tables (the `PipelineUpdateTables` operationId).
+func (c *ClientWithResponses) PipelineUpdateTablesWithResponse(ctx context.Context, uuid string, body PipelineUpdateTablesJSONRequestBody, reqEditors ...RequestEditorFn) (*PipelineUpdateTablesResponse, error) {
+	rsp, err := c.PipelineUpdateTables(ctx, uuid, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePipelineUpdateTablesResponse(rsp)
+}
+
 // PipelineUpdateWithSourceReaderWithBodyWithResponse Update pipeline with source reader
 //
 // Updates pipeline and optionally its source reader in one request. Accepts gzip-encoded body.
@@ -27953,7 +28326,7 @@ func (c *ClientWithResponses) SourceReaderDeployWithResponse(ctx context.Context
 
 // SourceReaderShareWithResponse Share a source reader
 //
-// Turns a dedicated source reader into a shared one that other pipelines can use, without a backfill. Its tables are taken from its pipeline, and a running pipeline is redeployed, which restarts the reader once. The source reader can't be shared while its pipeline publishes to a Kafka destination, is deploying, is backfilling a table or is being migrated.
+// Turns a dedicated source reader into a shared one that other pipelines can use, without a backfill. Its tables are taken from its pipeline, and a running pipeline is redeployed, which restarts the reader once. A source reader whose UUID differs from its pipeline's keeps its position on the pipeline's volume, so its pipeline must be paused, with its reader stopped, and the shared reader starts once it's next deployed, such as when the pipeline resumes or another pipeline joins it; one on a draft pipeline can't be shared until the pipeline is deployed and paused. Once shared, it can't be unshared or moved to another data plane, and pipelines on it can't switch to another source reader, except a draft whose source is replaced, since it keeps its offsets on its pipeline's volume. The source reader can't be shared while its pipeline publishes to a Kafka destination, is deploying, is backfilling a table, is being migrated or runs on another chart than its data plane's, nor when it reads from S3 or ClickHouse.
 //
 // Returns a wrapper object for the known response body format(s).
 //
@@ -31382,6 +31755,47 @@ func ParsePipelineUpdateStatusResponse(rsp *http.Response) (*PipelineUpdateStatu
 		break // No content-type
 
 	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 500:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParsePipelineUpdateTablesResponse parses an HTTP response from a PipelineUpdateTablesWithResponse call
+func ParsePipelineUpdateTablesResponse(rsp *http.Response) (*PipelineUpdateTablesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PipelineUpdateTablesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest PayloadsFullPipeline
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
 		break // No content-type
 
 	case rsp.StatusCode == 409:
