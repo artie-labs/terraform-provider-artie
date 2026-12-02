@@ -66,7 +66,7 @@ func PrivateLinkFromAPIModel(ctx context.Context, apiModel openapi.PayloadsPriva
 		VpcEndpointID:           types.StringValue(lib.RemovePtr(apiModel.VpcEndpointId)),
 		Name:                    types.StringValue(apiModel.Name),
 		AzIDs:                   azIDs,
-		Status:                  types.StringValue(apiModel.Status),
+		Status:                  types.StringValue(string(apiModel.Status)),
 		DnsEntry:                types.StringValue(apiModel.DnsEntry),
 		DataPlaneName:           types.StringValue(lib.RemovePtr(apiModel.DataPlaneName)),
 		CloudProvider:           types.StringValue(string(apiModel.Provider)),
