@@ -305,7 +305,7 @@ func (r *PrivateLinkResource) waitForPrivateLinkDNS(ctx context.Context, conn *o
 		if err != nil {
 			if ctx.Err() != nil {
 				reason := fmt.Sprintf("Stopped waiting for PrivateLink connection %s DNS entry: %s", uuid, ctx.Err())
-				return latest, privateLinkPendingWarning(reason, latest), nil
+				return latest, privateLinkPendingWarning(reason, latest), nil //nolint:nilerr // Intentional: return a warning so state is persisted without tainting.
 			}
 			consecutiveErrors++
 			tflog.Warn(ctx, fmt.Sprintf("Transient error polling PrivateLink connection %s (%d/%d): %s", uuid, consecutiveErrors, maxPrivateLinkPollErrors, err))
