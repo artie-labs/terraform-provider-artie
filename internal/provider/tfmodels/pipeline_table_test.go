@@ -1,6 +1,7 @@
 package tfmodels
 
 import (
+	"encoding/json"
 	"testing"
 
 	"github.com/google/uuid"
@@ -291,5 +292,45 @@ func TestTableCursorColumnRoundTrip(t *testing.T) {
 		assert.False(t, diags.HasError(), "unexpected diagnostics: %v", diags)
 		assert.NotNil(t, apiTable.AdvancedSettings.CursorColumn)
 		assert.Equal(t, "", *apiTable.AdvancedSettings.CursorColumn)
+	}
+}
+
+func TestTableRangeOnSingleColumnIndexRoundTrip(t *testing.T) {
+	{
+		// Explicit true and false are sent and read back as set.
+		for _, val := range []bool{true, false} {
+			apiTable, diags := Table{
+				Name:                     types.StringValue("offers"),
+				Schema:                   types.StringValue("public"),
+				RangeOnSingleColumnIndex: types.BoolValue(val),
+			}.ToAPIModel(t.Context())
+			assert.False(t, diags.HasError(), "unexpected diagnostics: %v", diags)
+			assert.Equal(t, ptr(val), apiTable.AdvancedSettings.RangeOnSingleColumnIndex)
+
+			apiTables, err := ValidationTables(&[]openapi.PayloadsTablePayload{apiTable})
+			assert.NoError(t, err)
+			tables, diags := TablesFromAPIModel(t.Context(), apiTables)
+			assert.False(t, diags.HasError(), "unexpected diagnostics: %v", diags)
+			assert.Equal(t, types.BoolValue(val), tables["public.offers"].RangeOnSingleColumnIndex)
+		}
+	}
+	{
+		// Unknown/null is left out of the request, so the server keeps its stored value.
+		for _, val := range []types.Bool{types.BoolUnknown(), types.BoolNull()} {
+			apiTable, diags := Table{Name: types.StringValue("offers"), RangeOnSingleColumnIndex: val}.ToAPIModel(t.Context())
+			assert.False(t, diags.HasError(), "unexpected diagnostics: %v", diags)
+			assert.Nil(t, apiTable.AdvancedSettings.RangeOnSingleColumnIndex)
+
+			body, err := json.Marshal(apiTable)
+			assert.NoError(t, err)
+			assert.NotContains(t, string(body), "rangeOnSingleColumnIndex")
+		}
+	}
+	{
+		// Absent in the API response reads back as false, not null.
+		apiTables := []openapi.PayloadsTable{{Uuid: ptr(uuid.New()), Name: ptr("offers"), AdvancedSettings: &openapi.PayloadsTableAdvancedSettings{}}}
+		tables, diags := TablesFromAPIModel(t.Context(), apiTables)
+		assert.False(t, diags.HasError(), "unexpected diagnostics: %v", diags)
+		assert.Equal(t, types.BoolValue(false), tables["offers"].RangeOnSingleColumnIndex)
 	}
 }

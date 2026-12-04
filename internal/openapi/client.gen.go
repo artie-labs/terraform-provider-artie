@@ -1986,6 +1986,9 @@ type PayloadsAdvancedTableSettingsPayload struct {
 	// PrimaryKeysOverride Columns to use as the destination primary key instead of the source table's primary key.
 	PrimaryKeysOverride *[]string `json:"primaryKeysOverride,omitempty"`
 
+	// RangeOnSingleColumnIndex Postgres sources only, and only used when the table's range backfill is on: a table without a single-column primary key is split on its partition key when that has a single-column index, otherwise on a column with a unique single-column index, instead of on the first column of its key.
+	RangeOnSingleColumnIndex *bool `json:"rangeOnSingleColumnIndex,omitempty"`
+
 	// RangeSettings Range backfill settings for this table; omitted uses the source reader's backfill defaults.
 	RangeSettings *PayloadsRangeSettings `json:"rangeSettings,omitempty"`
 
@@ -3185,7 +3188,7 @@ type PayloadsKafkaClusterStorageAutoscale struct {
 	// Enabled Whether Artie grows the brokers' disks before they fill.
 	Enabled bool `json:"enabled"`
 
-	// MaxGiB The most disk per broker, in GiB, a grow goes to. Null is no limit.
+	// MaxGiB The most disk per broker, in GiB, a grow goes to. When on, at least the size of each broker's disk. Null is no limit.
 	MaxGiB *int `json:"maxGiB,omitempty"`
 
 	// TargetPercent How full, in %, the fullest broker's disk is after a grow. Less than bumpAtPercent. Defaults to 55.
@@ -4715,6 +4718,9 @@ type PayloadsTableAdvancedSettings struct {
 
 	// PrimaryKeysOverride Columns to use as the destination primary key instead of the source table's primary key.
 	PrimaryKeysOverride *[]string `json:"primaryKeysOverride,omitempty"`
+
+	// RangeOnSingleColumnIndex Postgres sources only, and only used when the table's range backfill is on: a table without a single-column primary key is split on its partition key when that has a single-column index, otherwise on a column with a unique single-column index, instead of on the first column of its key.
+	RangeOnSingleColumnIndex *bool `json:"rangeOnSingleColumnIndex,omitempty"`
 
 	// RangeSettings Range backfill settings for this table; omitted uses the source reader's backfill defaults.
 	RangeSettings *PayloadsRangeSettings `json:"rangeSettings,omitempty"`
@@ -8869,7 +8875,7 @@ type ClientInterface interface {
 
 	// KafkaClusterCreateWithBody Create a Managed Kafka cluster
 	//
-	// Saves a Managed Kafka cluster with status deploying and starts deploying it. An account on a public or disposable email domain, or an API key it made, gets a 403, unless an app setting allows them. A company not yet paying Artie needs a card on file first, or gets a 402. Company admins only.
+	// Saves a Managed Kafka cluster with status deploying and starts deploying it. An account on a public or disposable email domain, or an API key it made, gets a 403, unless an app setting allows them. A company not yet paying Artie needs a card on file first, or gets a 402; after too many card checks in 10 minutes it gets a 429, and nothing is created. Company admins only.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -8878,7 +8884,7 @@ type ClientInterface interface {
 
 	// KafkaClusterCreate Create a Managed Kafka cluster
 	//
-	// Saves a Managed Kafka cluster with status deploying and starts deploying it. An account on a public or disposable email domain, or an API key it made, gets a 403, unless an app setting allows them. A company not yet paying Artie needs a card on file first, or gets a 402. Company admins only.
+	// Saves a Managed Kafka cluster with status deploying and starts deploying it. An account on a public or disposable email domain, or an API key it made, gets a 403, unless an app setting allows them. A company not yet paying Artie needs a card on file first, or gets a 402; after too many card checks in 10 minutes it gets a 429, and nothing is created. Company admins only.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -11160,7 +11166,7 @@ func (c *Client) KafkaClusterList(ctx context.Context, params *KafkaClusterListP
 
 // KafkaClusterCreateWithBody Create a Managed Kafka cluster
 //
-// Saves a Managed Kafka cluster with status deploying and starts deploying it. An account on a public or disposable email domain, or an API key it made, gets a 403, unless an app setting allows them. A company not yet paying Artie needs a card on file first, or gets a 402. Company admins only.
+// Saves a Managed Kafka cluster with status deploying and starts deploying it. An account on a public or disposable email domain, or an API key it made, gets a 403, unless an app setting allows them. A company not yet paying Artie needs a card on file first, or gets a 402; after too many card checks in 10 minutes it gets a 429, and nothing is created. Company admins only.
 //
 // Takes any type of body and a specified content type.
 //
@@ -11179,7 +11185,7 @@ func (c *Client) KafkaClusterCreateWithBody(ctx context.Context, contentType str
 
 // KafkaClusterCreate Create a Managed Kafka cluster
 //
-// Saves a Managed Kafka cluster with status deploying and starts deploying it. An account on a public or disposable email domain, or an API key it made, gets a 403, unless an app setting allows them. A company not yet paying Artie needs a card on file first, or gets a 402. Company admins only.
+// Saves a Managed Kafka cluster with status deploying and starts deploying it. An account on a public or disposable email domain, or an API key it made, gets a 403, unless an app setting allows them. A company not yet paying Artie needs a card on file first, or gets a 402; after too many card checks in 10 minutes it gets a 429, and nothing is created. Company admins only.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -20553,7 +20559,7 @@ type ClientWithResponsesInterface interface {
 
 	// KafkaClusterCreateWithBodyWithResponse Create a Managed Kafka cluster
 	//
-	// Saves a Managed Kafka cluster with status deploying and starts deploying it. An account on a public or disposable email domain, or an API key it made, gets a 403, unless an app setting allows them. A company not yet paying Artie needs a card on file first, or gets a 402. Company admins only.
+	// Saves a Managed Kafka cluster with status deploying and starts deploying it. An account on a public or disposable email domain, or an API key it made, gets a 403, unless an app setting allows them. A company not yet paying Artie needs a card on file first, or gets a 402; after too many card checks in 10 minutes it gets a 429, and nothing is created. Company admins only.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -20562,7 +20568,7 @@ type ClientWithResponsesInterface interface {
 
 	// KafkaClusterCreateWithResponse Create a Managed Kafka cluster
 	//
-	// Saves a Managed Kafka cluster with status deploying and starts deploying it. An account on a public or disposable email domain, or an API key it made, gets a 403, unless an app setting allows them. A company not yet paying Artie needs a card on file first, or gets a 402. Company admins only.
+	// Saves a Managed Kafka cluster with status deploying and starts deploying it. An account on a public or disposable email domain, or an API key it made, gets a 403, unless an app setting allows them. A company not yet paying Artie needs a card on file first, or gets a 402; after too many card checks in 10 minutes it gets a 429, and nothing is created. Company admins only.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -28160,7 +28166,7 @@ func (c *ClientWithResponses) KafkaClusterListWithResponse(ctx context.Context, 
 
 // KafkaClusterCreateWithBodyWithResponse Create a Managed Kafka cluster
 //
-// Saves a Managed Kafka cluster with status deploying and starts deploying it. An account on a public or disposable email domain, or an API key it made, gets a 403, unless an app setting allows them. A company not yet paying Artie needs a card on file first, or gets a 402. Company admins only.
+// Saves a Managed Kafka cluster with status deploying and starts deploying it. An account on a public or disposable email domain, or an API key it made, gets a 403, unless an app setting allows them. A company not yet paying Artie needs a card on file first, or gets a 402; after too many card checks in 10 minutes it gets a 429, and nothing is created. Company admins only.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -28175,7 +28181,7 @@ func (c *ClientWithResponses) KafkaClusterCreateWithBodyWithResponse(ctx context
 
 // KafkaClusterCreateWithResponse Create a Managed Kafka cluster
 //
-// Saves a Managed Kafka cluster with status deploying and starts deploying it. An account on a public or disposable email domain, or an API key it made, gets a 403, unless an app setting allows them. A company not yet paying Artie needs a card on file first, or gets a 402. Company admins only.
+// Saves a Managed Kafka cluster with status deploying and starts deploying it. An account on a public or disposable email domain, or an API key it made, gets a 403, unless an app setting allows them. A company not yet paying Artie needs a card on file first, or gets a 402; after too many card checks in 10 minutes it gets a 429, and nothing is created. Company admins only.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -31477,6 +31483,9 @@ func ParseKafkaClusterCreateResponse(rsp *http.Response) (*KafkaClusterCreateRes
 		break // No content-type
 
 	case rsp.StatusCode == 424:
+		break // No content-type
+
+	case rsp.StatusCode == 429:
 		break // No content-type
 
 	case rsp.StatusCode == 500:
