@@ -18,9 +18,6 @@ type ConnectorConfig struct {
 	Username     string `json:"username"`
 	Password     string `json:"password"`
 
-	// Oracle:
-	SnapshotServiceName string `json:"snapshotServiceName,omitempty"`
-
 	// MySQL:
 	MySQLTLSMode string `json:"tlsMode,omitempty"`
 

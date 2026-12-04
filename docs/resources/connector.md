@@ -497,7 +497,6 @@ Optional:
 - `password_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) A write-only alternative to `password` that Terraform never stores in plan or state. Requires Terraform 1.11 or later. Terraform can't see changes to it, so change `password_wo_version` to send a new value; otherwise a new value is only sent with the next update made for another reason.
 - `password_wo_version` (Number) Change this (for example, increment it) to send a new `password_wo`. Requires `password_wo`.
 - `snapshot_host` (String) The hostname of the Oracle database that we should use to snapshot the database. This can be a read replica and will only be used if this connector is being used as a source. If not provided, we will use the `host` value.
-- `snapshot_service_name` (String) The service name of the Oracle database at `snapshot_host`, if it differs from the primary's (an Active Data Guard standby often has its own). Only used together with `snapshot_host`. If not provided, we will use the same service name as for `host`.
 
 
 <a id="nestedatt--planetscale_config"></a>

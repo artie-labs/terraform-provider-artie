@@ -97,6 +97,7 @@ type SourceReader struct {
 	DatabaseName                    types.String `tfsdk:"database_name"`
 	BackfillBatchSize               types.Int64  `tfsdk:"backfill_batch_size"`
 	OracleContainerName             types.String `tfsdk:"oracle_container_name"`
+	OracleSnapshotServiceName       types.String `tfsdk:"oracle_snapshot_service_name"`
 	EnableHeartbeats                types.Bool   `tfsdk:"enable_heartbeats"`
 	OneTopicPerSchema               types.Bool   `tfsdk:"one_topic_per_schema"`
 	PostgresPublicationNameOverride types.String `tfsdk:"postgres_publication_name_override"`
@@ -125,6 +126,7 @@ func (s SourceReader) toAPISettings(ctx context.Context) (openapi.PayloadsSource
 		BackfillBatchSize:            int64ToIntPointer(s.BackfillBatchSize),
 		EnableHeartbeats:             boolPointer(s.EnableHeartbeats),
 		OneTopicPerSchema:            boolPointer(s.OneTopicPerSchema),
+		SnapshotServiceName:          stringPointer(s.OracleSnapshotServiceName),
 		PublicationNameOverride:      stringPointer(s.PostgresPublicationNameOverride),
 		PublicationAutoCreateMode:    stringPointer(s.PostgresPublicationMode),
 		ReplicationSlotOverride:      stringPointer(s.PostgresReplicationSlotOverride),
@@ -270,6 +272,7 @@ func SourceReaderFromAPIModel(ctx context.Context, apiModel openapi.PayloadsSour
 		IsShared:                        types.BoolValue(lib.RemovePtr(apiModel.IsShared)),
 		DatabaseName:                    types.StringValue(apiModel.Database),
 		OracleContainerName:             types.StringValue(apiModel.ContainerName),
+		OracleSnapshotServiceName:       types.StringValue(lib.RemovePtr(apiModel.Settings.SnapshotServiceName)),
 		BackfillBatchSize:               types.Int64Value(int64(lib.RemovePtr(apiModel.Settings.BackfillBatchSize))),
 		EnableHeartbeats:                types.BoolValue(lib.RemovePtr(apiModel.Settings.EnableHeartbeats)),
 		OneTopicPerSchema:               types.BoolValue(lib.RemovePtr(apiModel.Settings.OneTopicPerSchema)),
