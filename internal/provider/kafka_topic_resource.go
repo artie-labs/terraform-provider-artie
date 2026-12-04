@@ -72,7 +72,7 @@ func (r *KafkaTopicResource) Metadata(ctx context.Context, req resource.Metadata
 
 func (r *KafkaTopicResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "Artie Kafka topic resource. This represents a topic on a Kafka cluster that Artie runs, such as an `artie_kafka_cluster`. Topics that Artie manages itself (CDC topics and Kafka-internal topics) can't be managed with this resource.",
+		MarkdownDescription: "Artie Kafka topic resource. This represents a topic on a Kafka cluster that Artie runs, such as an `artie_kafka_cluster`. Topics that Artie manages itself (CDC topics and Kafka-internal topics) can't be managed with this resource.\n\nKafka topics belong to the whole company, so this resource needs an API key with access to **All environments**: either full access, or the `kafka:read`, `kafka:write` and `kafka:delete` scopes. An environment-bound key gets a 403. If your main key is bound to one environment, manage Kafka through a second `provider` block with an `alias`.",
 		Attributes: map[string]schema.Attribute{
 			"cluster_uuid": schema.StringAttribute{Required: true, PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()}, MarkdownDescription: "The UUID of the Kafka cluster the topic is on. Changing this forces a new topic."},
 			"topic": schema.StringAttribute{
