@@ -474,32 +474,35 @@ func MSSQLSharedConfigFromAPIModel(apiModel ConnectorConfig) *MSSQLSharedConfig 
 }
 
 type OracleSharedConfig struct {
-	Host              types.String `tfsdk:"host"`
-	SnapshotHost      types.String `tfsdk:"snapshot_host"`
-	Port              types.Int32  `tfsdk:"port"`
-	Username          types.String `tfsdk:"username"`
-	Password          types.String `tfsdk:"password"`
-	PasswordWO        types.String `tfsdk:"password_wo"`
-	PasswordWOVersion types.Int64  `tfsdk:"password_wo_version"`
+	Host                types.String `tfsdk:"host"`
+	SnapshotHost        types.String `tfsdk:"snapshot_host"`
+	SnapshotServiceName types.String `tfsdk:"snapshot_service_name"`
+	Port                types.Int32  `tfsdk:"port"`
+	Username            types.String `tfsdk:"username"`
+	Password            types.String `tfsdk:"password"`
+	PasswordWO          types.String `tfsdk:"password_wo"`
+	PasswordWOVersion   types.Int64  `tfsdk:"password_wo_version"`
 }
 
 func (o OracleSharedConfig) ToAPIModel() ConnectorConfig {
 	return ConnectorConfig{
-		Host:         o.Host.ValueString(),
-		SnapshotHost: o.SnapshotHost.ValueString(),
-		Port:         o.Port.ValueInt32(),
-		User:         o.Username.ValueString(),
-		Password:     writeOnlyOr(o.PasswordWO, o.Password),
+		Host:                o.Host.ValueString(),
+		SnapshotHost:        o.SnapshotHost.ValueString(),
+		SnapshotServiceName: o.SnapshotServiceName.ValueString(),
+		Port:                o.Port.ValueInt32(),
+		User:                o.Username.ValueString(),
+		Password:            writeOnlyOr(o.PasswordWO, o.Password),
 	}
 }
 
 func OracleSharedConfigFromAPIModel(apiModel ConnectorConfig) *OracleSharedConfig {
 	return &OracleSharedConfig{
-		Host:         types.StringValue(apiModel.Host),
-		SnapshotHost: types.StringValue(apiModel.SnapshotHost),
-		Port:         types.Int32Value(apiModel.Port),
-		Username:     types.StringValue(apiModel.User),
-		Password:     types.StringValue(apiModel.Password),
+		Host:                types.StringValue(apiModel.Host),
+		SnapshotHost:        types.StringValue(apiModel.SnapshotHost),
+		SnapshotServiceName: types.StringValue(apiModel.SnapshotServiceName),
+		Port:                types.Int32Value(apiModel.Port),
+		Username:            types.StringValue(apiModel.User),
+		Password:            types.StringValue(apiModel.Password),
 	}
 }
 

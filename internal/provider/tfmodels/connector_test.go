@@ -584,3 +584,21 @@ func TestNewConnectorTypesAPIModelRoundTrip(t *testing.T) {
 		assert.Empty(t, config.ClickHouseAddresses)
 	}
 }
+
+func TestOracleSharedConfig_SnapshotServiceName(t *testing.T) {
+	config := OracleSharedConfig{
+		Host:                types.StringValue("primary.example.com"),
+		SnapshotHost:        types.StringValue("standby.example.com"),
+		SnapshotServiceName: types.StringValue("ORCL_STBY"),
+		Port:                types.Int32Value(1521),
+	}
+	apiModel := config.ToAPIModel()
+	assert.Equal(t, "ORCL_STBY", apiModel.SnapshotServiceName)
+	assert.Equal(t, "ORCL_STBY", OracleSharedConfigFromAPIModel(apiModel).SnapshotServiceName.ValueString())
+
+	// Unset, it's left out of the request, so connectors that don't use it send what they did before.
+	config.SnapshotServiceName = types.StringNull()
+	body, err := json.Marshal(config.ToAPIModel())
+	require.NoError(t, err)
+	assert.NotContains(t, string(body), "snapshotServiceName")
+}
