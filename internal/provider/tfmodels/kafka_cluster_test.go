@@ -220,6 +220,33 @@ func TestKafkaClusterToAPIUpdateRequest(t *testing.T) {
 		assert.False(t, diags.HasError())
 		assert.Equal(t, int64(DefaultKafkaLocalRetentionMS), req.TieredStorage.LocalRetentionMS)
 	}
+	{
+		// Autoscaling grew the disks from 100 to 150 GiB: a storage_gib up to 150 isn't sent, a bigger one is.
+		grown := state
+		grown.CurrentStorageGiB = types.Int64Value(150)
+		plan := grown
+		plan.StorageGiB = types.Int64Value(120)
+		req, diags := plan.ToAPIUpdateRequest(t.Context(), grown)
+		assert.False(t, diags.HasError())
+		assert.Nil(t, req.StorageGiB)
+		assert.False(t, AppliesToBrokers(req))
+
+		plan.StorageGiB = types.Int64Value(200)
+		req, diags = plan.ToAPIUpdateRequest(t.Context(), grown)
+		assert.False(t, diags.HasError())
+		assert.Equal(t, 200, *req.StorageGiB)
+	}
+	{
+		// Removing max_gib sends the autoscale settings with no limit.
+		payload := testKafkaClusterPayload()
+		payload.StorageAutoscale.MaxGiB = lib.ToPtr(500)
+		limited, diags := KafkaClusterFromAPIModel(t.Context(), payload)
+		assert.False(t, diags.HasError())
+		req, diags := state.ToAPIUpdateRequest(t.Context(), limited)
+		assert.False(t, diags.HasError())
+		assert.True(t, req.StorageAutoscale.Enabled)
+		assert.Nil(t, req.StorageAutoscale.MaxGiB)
+	}
 }
 
 func TestKafkaClusterWithCreatedCluster(t *testing.T) {
