@@ -103,6 +103,7 @@ const (
 	EnumsConnectorSlugS3          EnumsConnectorSlug = "s3"
 	EnumsConnectorSlugSmbShare    EnumsConnectorSlug = "smb_share"
 	EnumsConnectorSlugSnowflake   EnumsConnectorSlug = "snowflake"
+	EnumsConnectorSlugVelodb      EnumsConnectorSlug = "velodb"
 )
 
 // Valid indicates whether the value is a known member of the EnumsConnectorSlug enum.
@@ -157,6 +158,8 @@ func (e EnumsConnectorSlug) Valid() bool {
 	case EnumsConnectorSlugSmbShare:
 		return true
 	case EnumsConnectorSlugSnowflake:
+		return true
+	case EnumsConnectorSlugVelodb:
 		return true
 	default:
 		return false
@@ -550,6 +553,345 @@ func (e PayloadsBackfillDefaultsPayloadReadMode) Valid() bool {
 	case PayloadsBackfillDefaultsPayloadReadModeRange:
 		return true
 	case PayloadsBackfillDefaultsPayloadReadModeRowID:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PayloadsDataCatalogColumnPii.
+const (
+	PayloadsDataCatalogColumnPiiCredential PayloadsDataCatalogColumnPii = "credential"
+	PayloadsDataCatalogColumnPiiEmail      PayloadsDataCatalogColumnPii = "email"
+	PayloadsDataCatalogColumnPiiIpAddress  PayloadsDataCatalogColumnPii = "ip_address"
+	PayloadsDataCatalogColumnPiiName       PayloadsDataCatalogColumnPii = "name"
+)
+
+// Valid indicates whether the value is a known member of the PayloadsDataCatalogColumnPii enum.
+func (e PayloadsDataCatalogColumnPii) Valid() bool {
+	switch e {
+	case PayloadsDataCatalogColumnPiiCredential:
+		return true
+	case PayloadsDataCatalogColumnPiiEmail:
+		return true
+	case PayloadsDataCatalogColumnPiiIpAddress:
+		return true
+	case PayloadsDataCatalogColumnPiiName:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PayloadsDataCatalogColumnProtection.
+const (
+	PayloadsDataCatalogColumnProtectionEncrypted PayloadsDataCatalogColumnProtection = "encrypted"
+	PayloadsDataCatalogColumnProtectionExcluded  PayloadsDataCatalogColumnProtection = "excluded"
+	PayloadsDataCatalogColumnProtectionHashed    PayloadsDataCatalogColumnProtection = "hashed"
+	PayloadsDataCatalogColumnProtectionPlain     PayloadsDataCatalogColumnProtection = "plain"
+	PayloadsDataCatalogColumnProtectionUnknown   PayloadsDataCatalogColumnProtection = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the PayloadsDataCatalogColumnProtection enum.
+func (e PayloadsDataCatalogColumnProtection) Valid() bool {
+	switch e {
+	case PayloadsDataCatalogColumnProtectionEncrypted:
+		return true
+	case PayloadsDataCatalogColumnProtectionExcluded:
+		return true
+	case PayloadsDataCatalogColumnProtectionHashed:
+		return true
+	case PayloadsDataCatalogColumnProtectionPlain:
+		return true
+	case PayloadsDataCatalogColumnProtectionUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PayloadsDataCatalogDbtMaterialization.
+const (
+	PayloadsDataCatalogDbtMaterializationIncremental PayloadsDataCatalogDbtMaterialization = "incremental"
+	PayloadsDataCatalogDbtMaterializationTable       PayloadsDataCatalogDbtMaterialization = "table"
+	PayloadsDataCatalogDbtMaterializationView        PayloadsDataCatalogDbtMaterialization = "view"
+)
+
+// Valid indicates whether the value is a known member of the PayloadsDataCatalogDbtMaterialization enum.
+func (e PayloadsDataCatalogDbtMaterialization) Valid() bool {
+	switch e {
+	case PayloadsDataCatalogDbtMaterializationIncremental:
+		return true
+	case PayloadsDataCatalogDbtMaterializationTable:
+		return true
+	case PayloadsDataCatalogDbtMaterializationView:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PayloadsDataCatalogDescriptionSource.
+const (
+	PayloadsDataCatalogDescriptionSourceArtie            PayloadsDataCatalogDescriptionSource = "artie"
+	PayloadsDataCatalogDescriptionSourceWarehouseComment PayloadsDataCatalogDescriptionSource = "warehouse_comment"
+)
+
+// Valid indicates whether the value is a known member of the PayloadsDataCatalogDescriptionSource enum.
+func (e PayloadsDataCatalogDescriptionSource) Valid() bool {
+	switch e {
+	case PayloadsDataCatalogDescriptionSourceArtie:
+		return true
+	case PayloadsDataCatalogDescriptionSourceWarehouseComment:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PayloadsDataCatalogDownstreamTableCertification.
+const (
+	PayloadsDataCatalogDownstreamTableCertificationCertified  PayloadsDataCatalogDownstreamTableCertification = "certified"
+	PayloadsDataCatalogDownstreamTableCertificationDeprecated PayloadsDataCatalogDownstreamTableCertification = "deprecated"
+	PayloadsDataCatalogDownstreamTableCertificationNone       PayloadsDataCatalogDownstreamTableCertification = "none"
+)
+
+// Valid indicates whether the value is a known member of the PayloadsDataCatalogDownstreamTableCertification enum.
+func (e PayloadsDataCatalogDownstreamTableCertification) Valid() bool {
+	switch e {
+	case PayloadsDataCatalogDownstreamTableCertificationCertified:
+		return true
+	case PayloadsDataCatalogDownstreamTableCertificationDeprecated:
+		return true
+	case PayloadsDataCatalogDownstreamTableCertificationNone:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PayloadsDataCatalogDownstreamTableKind.
+const (
+	PayloadsDataCatalogDownstreamTableKindDbtModel         PayloadsDataCatalogDownstreamTableKind = "dbt_model"
+	PayloadsDataCatalogDownstreamTableKindDestinationTable PayloadsDataCatalogDownstreamTableKind = "destination_table"
+	PayloadsDataCatalogDownstreamTableKindSourceTable      PayloadsDataCatalogDownstreamTableKind = "source_table"
+	PayloadsDataCatalogDownstreamTableKindWarehouseTable   PayloadsDataCatalogDownstreamTableKind = "warehouse_table"
+)
+
+// Valid indicates whether the value is a known member of the PayloadsDataCatalogDownstreamTableKind enum.
+func (e PayloadsDataCatalogDownstreamTableKind) Valid() bool {
+	switch e {
+	case PayloadsDataCatalogDownstreamTableKindDbtModel:
+		return true
+	case PayloadsDataCatalogDownstreamTableKindDestinationTable:
+		return true
+	case PayloadsDataCatalogDownstreamTableKindSourceTable:
+		return true
+	case PayloadsDataCatalogDownstreamTableKindWarehouseTable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PayloadsDataCatalogPIIColumnCategory.
+const (
+	PayloadsDataCatalogPIIColumnCategoryCredential PayloadsDataCatalogPIIColumnCategory = "credential"
+	PayloadsDataCatalogPIIColumnCategoryEmail      PayloadsDataCatalogPIIColumnCategory = "email"
+	PayloadsDataCatalogPIIColumnCategoryIpAddress  PayloadsDataCatalogPIIColumnCategory = "ip_address"
+	PayloadsDataCatalogPIIColumnCategoryName       PayloadsDataCatalogPIIColumnCategory = "name"
+)
+
+// Valid indicates whether the value is a known member of the PayloadsDataCatalogPIIColumnCategory enum.
+func (e PayloadsDataCatalogPIIColumnCategory) Valid() bool {
+	switch e {
+	case PayloadsDataCatalogPIIColumnCategoryCredential:
+		return true
+	case PayloadsDataCatalogPIIColumnCategoryEmail:
+		return true
+	case PayloadsDataCatalogPIIColumnCategoryIpAddress:
+		return true
+	case PayloadsDataCatalogPIIColumnCategoryName:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PayloadsDataCatalogPIIColumnCertification.
+const (
+	PayloadsDataCatalogPIIColumnCertificationCertified  PayloadsDataCatalogPIIColumnCertification = "certified"
+	PayloadsDataCatalogPIIColumnCertificationDeprecated PayloadsDataCatalogPIIColumnCertification = "deprecated"
+	PayloadsDataCatalogPIIColumnCertificationNone       PayloadsDataCatalogPIIColumnCertification = "none"
+)
+
+// Valid indicates whether the value is a known member of the PayloadsDataCatalogPIIColumnCertification enum.
+func (e PayloadsDataCatalogPIIColumnCertification) Valid() bool {
+	switch e {
+	case PayloadsDataCatalogPIIColumnCertificationCertified:
+		return true
+	case PayloadsDataCatalogPIIColumnCertificationDeprecated:
+		return true
+	case PayloadsDataCatalogPIIColumnCertificationNone:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PayloadsDataCatalogPIIColumnKind.
+const (
+	PayloadsDataCatalogPIIColumnKindDbtModel         PayloadsDataCatalogPIIColumnKind = "dbt_model"
+	PayloadsDataCatalogPIIColumnKindDestinationTable PayloadsDataCatalogPIIColumnKind = "destination_table"
+	PayloadsDataCatalogPIIColumnKindSourceTable      PayloadsDataCatalogPIIColumnKind = "source_table"
+	PayloadsDataCatalogPIIColumnKindWarehouseTable   PayloadsDataCatalogPIIColumnKind = "warehouse_table"
+)
+
+// Valid indicates whether the value is a known member of the PayloadsDataCatalogPIIColumnKind enum.
+func (e PayloadsDataCatalogPIIColumnKind) Valid() bool {
+	switch e {
+	case PayloadsDataCatalogPIIColumnKindDbtModel:
+		return true
+	case PayloadsDataCatalogPIIColumnKindDestinationTable:
+		return true
+	case PayloadsDataCatalogPIIColumnKindSourceTable:
+		return true
+	case PayloadsDataCatalogPIIColumnKindWarehouseTable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PayloadsDataCatalogSchemaChangeKind.
+const (
+	PayloadsDataCatalogSchemaChangeKindAddColumn  PayloadsDataCatalogSchemaChangeKind = "add_column"
+	PayloadsDataCatalogSchemaChangeKindChangeType PayloadsDataCatalogSchemaChangeKind = "change_type"
+	PayloadsDataCatalogSchemaChangeKindCreated    PayloadsDataCatalogSchemaChangeKind = "created"
+	PayloadsDataCatalogSchemaChangeKindDropColumn PayloadsDataCatalogSchemaChangeKind = "drop_column"
+)
+
+// Valid indicates whether the value is a known member of the PayloadsDataCatalogSchemaChangeKind enum.
+func (e PayloadsDataCatalogSchemaChangeKind) Valid() bool {
+	switch e {
+	case PayloadsDataCatalogSchemaChangeKindAddColumn:
+		return true
+	case PayloadsDataCatalogSchemaChangeKindChangeType:
+		return true
+	case PayloadsDataCatalogSchemaChangeKindCreated:
+		return true
+	case PayloadsDataCatalogSchemaChangeKindDropColumn:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PayloadsDataCatalogTableContextCertification.
+const (
+	PayloadsDataCatalogTableContextCertificationCertified  PayloadsDataCatalogTableContextCertification = "certified"
+	PayloadsDataCatalogTableContextCertificationDeprecated PayloadsDataCatalogTableContextCertification = "deprecated"
+	PayloadsDataCatalogTableContextCertificationNone       PayloadsDataCatalogTableContextCertification = "none"
+)
+
+// Valid indicates whether the value is a known member of the PayloadsDataCatalogTableContextCertification enum.
+func (e PayloadsDataCatalogTableContextCertification) Valid() bool {
+	switch e {
+	case PayloadsDataCatalogTableContextCertificationCertified:
+		return true
+	case PayloadsDataCatalogTableContextCertificationDeprecated:
+		return true
+	case PayloadsDataCatalogTableContextCertificationNone:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PayloadsDataCatalogTableContextKind.
+const (
+	PayloadsDataCatalogTableContextKindDbtModel         PayloadsDataCatalogTableContextKind = "dbt_model"
+	PayloadsDataCatalogTableContextKindDestinationTable PayloadsDataCatalogTableContextKind = "destination_table"
+	PayloadsDataCatalogTableContextKindSourceTable      PayloadsDataCatalogTableContextKind = "source_table"
+	PayloadsDataCatalogTableContextKindWarehouseTable   PayloadsDataCatalogTableContextKind = "warehouse_table"
+)
+
+// Valid indicates whether the value is a known member of the PayloadsDataCatalogTableContextKind enum.
+func (e PayloadsDataCatalogTableContextKind) Valid() bool {
+	switch e {
+	case PayloadsDataCatalogTableContextKindDbtModel:
+		return true
+	case PayloadsDataCatalogTableContextKindDestinationTable:
+		return true
+	case PayloadsDataCatalogTableContextKindSourceTable:
+		return true
+	case PayloadsDataCatalogTableContextKindWarehouseTable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PayloadsDataCatalogTableContextUsageCounted.
+const (
+	PayloadsDataCatalogTableContextUsageCountedColumns PayloadsDataCatalogTableContextUsageCounted = "columns"
+	PayloadsDataCatalogTableContextUsageCountedNone    PayloadsDataCatalogTableContextUsageCounted = "none"
+	PayloadsDataCatalogTableContextUsageCountedTables  PayloadsDataCatalogTableContextUsageCounted = "tables"
+)
+
+// Valid indicates whether the value is a known member of the PayloadsDataCatalogTableContextUsageCounted enum.
+func (e PayloadsDataCatalogTableContextUsageCounted) Valid() bool {
+	switch e {
+	case PayloadsDataCatalogTableContextUsageCountedColumns:
+		return true
+	case PayloadsDataCatalogTableContextUsageCountedNone:
+		return true
+	case PayloadsDataCatalogTableContextUsageCountedTables:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PayloadsDataCatalogTableSummaryCertification.
+const (
+	PayloadsDataCatalogTableSummaryCertificationCertified  PayloadsDataCatalogTableSummaryCertification = "certified"
+	PayloadsDataCatalogTableSummaryCertificationDeprecated PayloadsDataCatalogTableSummaryCertification = "deprecated"
+	PayloadsDataCatalogTableSummaryCertificationNone       PayloadsDataCatalogTableSummaryCertification = "none"
+)
+
+// Valid indicates whether the value is a known member of the PayloadsDataCatalogTableSummaryCertification enum.
+func (e PayloadsDataCatalogTableSummaryCertification) Valid() bool {
+	switch e {
+	case PayloadsDataCatalogTableSummaryCertificationCertified:
+		return true
+	case PayloadsDataCatalogTableSummaryCertificationDeprecated:
+		return true
+	case PayloadsDataCatalogTableSummaryCertificationNone:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PayloadsDataCatalogTableSummaryKind.
+const (
+	PayloadsDataCatalogTableSummaryKindDbtModel         PayloadsDataCatalogTableSummaryKind = "dbt_model"
+	PayloadsDataCatalogTableSummaryKindDestinationTable PayloadsDataCatalogTableSummaryKind = "destination_table"
+	PayloadsDataCatalogTableSummaryKindSourceTable      PayloadsDataCatalogTableSummaryKind = "source_table"
+	PayloadsDataCatalogTableSummaryKindWarehouseTable   PayloadsDataCatalogTableSummaryKind = "warehouse_table"
+)
+
+// Valid indicates whether the value is a known member of the PayloadsDataCatalogTableSummaryKind enum.
+func (e PayloadsDataCatalogTableSummaryKind) Valid() bool {
+	switch e {
+	case PayloadsDataCatalogTableSummaryKindDbtModel:
+		return true
+	case PayloadsDataCatalogTableSummaryKindDestinationTable:
+		return true
+	case PayloadsDataCatalogTableSummaryKindSourceTable:
+		return true
+	case PayloadsDataCatalogTableSummaryKindWarehouseTable:
 		return true
 	default:
 		return false
@@ -1084,6 +1426,24 @@ func (e RouterConnectorConnectionRole) Valid() bool {
 	}
 }
 
+// Defines values for RouterConnectorEntryPoint.
+const (
+	RouterConnectorEntryPointCatalog   RouterConnectorEntryPoint = "catalog"
+	RouterConnectorEntryPointPipelines RouterConnectorEntryPoint = "pipelines"
+)
+
+// Valid indicates whether the value is a known member of the RouterConnectorEntryPoint enum.
+func (e RouterConnectorEntryPoint) Valid() bool {
+	switch e {
+	case RouterConnectorEntryPointCatalog:
+		return true
+	case RouterConnectorEntryPointPipelines:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for RouterKafkaClusterEstimateLineItemCategory.
 const (
 	RouterKafkaClusterEstimateLineItemCategoryBlockStorage  RouterKafkaClusterEstimateLineItemCategory = "block_storage"
@@ -1183,6 +1543,30 @@ func (e RouterUpdateKafkaTopicSettingsRequestTieredStorage) Valid() bool {
 	case RouterUpdateKafkaTopicSettingsRequestTieredStorageOn:
 		return true
 	case RouterUpdateKafkaTopicSettingsRequestTieredStoragePaused:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DataCatalogPiiColumnsParamsCategory.
+const (
+	DataCatalogPiiColumnsParamsCategoryCredential DataCatalogPiiColumnsParamsCategory = "credential"
+	DataCatalogPiiColumnsParamsCategoryEmail      DataCatalogPiiColumnsParamsCategory = "email"
+	DataCatalogPiiColumnsParamsCategoryIpAddress  DataCatalogPiiColumnsParamsCategory = "ip_address"
+	DataCatalogPiiColumnsParamsCategoryName       DataCatalogPiiColumnsParamsCategory = "name"
+)
+
+// Valid indicates whether the value is a known member of the DataCatalogPiiColumnsParamsCategory enum.
+func (e DataCatalogPiiColumnsParamsCategory) Valid() bool {
+	switch e {
+	case DataCatalogPiiColumnsParamsCategoryCredential:
+		return true
+	case DataCatalogPiiColumnsParamsCategoryEmail:
+		return true
+	case DataCatalogPiiColumnsParamsCategoryIpAddress:
+		return true
+	case DataCatalogPiiColumnsParamsCategoryName:
 		return true
 	default:
 		return false
@@ -1374,7 +1758,7 @@ type PayloadsAdvancedPipelineSettingsPayload struct {
 	// AppendOnly When true, rows are always appended instead of merged into the destination table. Use for append-only data such as event tracking.
 	AppendOnly *bool `json:"appendOnly,omitempty"`
 
-	// ArtieUpdatedAtColumnName Name for the column includeArtieUpdatedAtColumn adds, instead of __artie_updated_at; empty goes back to __artie_updated_at. Saved in lowercase, as every column name is written. To change it, pause the pipeline and rename the column in the destination tables before resuming: Artie doesn't rename columns in tables it already created. Not supported for ClickHouse.
+	// ArtieUpdatedAtColumnName Name for the column includeArtieUpdatedAtColumn adds, instead of __artie_updated_at; empty goes back to __artie_updated_at. Saved in lowercase, as every column name is written. To change it, pause the pipeline and rename the column in the destination tables before resuming: Artie doesn't rename columns in tables it already created. Not supported for ClickHouse or VeloDB.
 	ArtieUpdatedAtColumnName *string `json:"artieUpdatedAtColumnName,omitempty"`
 
 	// AutoEnableHistoryForNewTables When true, new source tables are added with history mode on; without autoReplicateNewTables they are added history-only.
@@ -1409,6 +1793,9 @@ type PayloadsAdvancedPipelineSettingsPayload struct {
 
 	// CastAllColumnsToString MongoDB and DocumentDB sources only: write every column, including the primary key, as a string. __artie_* columns keep their types.
 	CastAllColumnsToString *bool `json:"castAllColumnsToString,omitempty"`
+
+	// ClaimCheck Artie Cloud AWS data planes only: store rows too large for Kafka, up to 50 MiB, in S3 instead of skipping them.
+	ClaimCheck *bool `json:"claimCheck,omitempty"`
 
 	// DatabricksAutoLiquidClustering Databricks only: turn on automatic liquid clustering for every destination table.
 	DatabricksAutoLiquidClustering *bool `json:"databricksAutoLiquidClustering,omitempty"`
@@ -1949,10 +2336,123 @@ type PayloadsConnectorTableDetailResponse struct {
 	Unreadable bool `json:"unreadable"`
 }
 
+// PayloadsDataCatalogColumn defines model for PayloadsDataCatalogColumn.
+type PayloadsDataCatalogColumn struct {
+	// DataType Empty when the type isn't known yet, as for a column only pipeline config names.
+	DataType    string                          `json:"dataType"`
+	Description *PayloadsDataCatalogDescription `json:"description,omitempty"`
+	Name        string                          `json:"name"`
+
+	// Pii Set when the column's name or type suggests personal data, unless someone in Artie marked it not personal.
+	Pii        *PayloadsDataCatalogColumnPii `json:"pii,omitempty"`
+	PrimaryKey *bool                         `json:"primaryKey,omitempty"`
+
+	// Protection How the column's values are stored in this table, from the hash, encrypt and exclude settings of the Artie pipelines writing it. hashed, encrypted or excluded: a pipeline hashes, encrypts or no longer writes it, but if several source tables write this table, only some may, and the rest write it as the source has it. An excluded column's values are from before it was excluded, and it shows only until the next sync drops the column from the catalog. plain: no setting Artie could read names it, so treat it as stored as the source has it, except JSONB columns a table encrypts as a whole, which aren't detected. unknown: Artie doesn't write this table now (a source, dbt model, other warehouse table, or a paused Artie table with no setting naming the column), so don't say it's protected or not. It's the settings now, so rows written before a setting changed may differ, and it covers only this table: the source keeps its own values.
+	Protection PayloadsDataCatalogColumnProtection `json:"protection"`
+	Queries30d *int                                `json:"queries30d,omitempty"`
+}
+
+// PayloadsDataCatalogColumnPii Set when the column's name or type suggests personal data, unless someone in Artie marked it not personal.
+type PayloadsDataCatalogColumnPii string
+
+// PayloadsDataCatalogColumnProtection How the column's values are stored in this table, from the hash, encrypt and exclude settings of the Artie pipelines writing it. hashed, encrypted or excluded: a pipeline hashes, encrypts or no longer writes it, but if several source tables write this table, only some may, and the rest write it as the source has it. An excluded column's values are from before it was excluded, and it shows only until the next sync drops the column from the catalog. plain: no setting Artie could read names it, so treat it as stored as the source has it, except JSONB columns a table encrypts as a whole, which aren't detected. unknown: Artie doesn't write this table now (a source, dbt model, other warehouse table, or a paused Artie table with no setting naming the column), so don't say it's protected or not. It's the settings now, so rows written before a setting changed may differ, and it covers only this table: the source keeps its own values.
+type PayloadsDataCatalogColumnProtection string
+
 // PayloadsDataCatalogDatabase defines model for PayloadsDataCatalogDatabase.
 type PayloadsDataCatalogDatabase struct {
 	// Name The database name.
 	Name string `json:"name"`
+}
+
+// PayloadsDataCatalogDbt defines model for PayloadsDataCatalogDbt.
+type PayloadsDataCatalogDbt struct {
+	LastBuiltAt     time.Time                             `json:"lastBuiltAt"`
+	Materialization PayloadsDataCatalogDbtMaterialization `json:"materialization"`
+}
+
+// PayloadsDataCatalogDbtMaterialization defines model for PayloadsDataCatalogDbt.Materialization.
+type PayloadsDataCatalogDbtMaterialization string
+
+// PayloadsDataCatalogDescription defines model for PayloadsDataCatalogDescription.
+type PayloadsDataCatalogDescription struct {
+	// At When it was written in Artie.
+	At *time.Time `json:"at,omitempty"`
+
+	// By The email of who wrote it in Artie.
+	By *string `json:"by,omitempty"`
+
+	// Source artie: someone wrote it in Artie's catalog. warehouse_comment: the warehouse's own comment, which nobody in Artie reviewed.
+	Source PayloadsDataCatalogDescriptionSource `json:"source"`
+	Text   string                               `json:"text"`
+}
+
+// PayloadsDataCatalogDescriptionSource defines model for PayloadsDataCatalogDescriptionSource.
+type PayloadsDataCatalogDescriptionSource string
+
+// PayloadsDataCatalogDownstreamTable defines model for PayloadsDataCatalogDownstreamTable.
+type PayloadsDataCatalogDownstreamTable struct {
+	// Certification certified: someone vouched for the table. deprecated: don't build on it.
+	Certification PayloadsDataCatalogDownstreamTableCertification `json:"certification"`
+
+	// CertifiedBy The email of who certified or deprecated it.
+	CertifiedBy *string `json:"certifiedBy,omitempty"`
+
+	// ConnectorType The connector's type, such as snowflake or postgresql, which sets the SQL dialect.
+	ConnectorType string `json:"connectorType"`
+
+	// ConnectorUUID The connector the table is in.
+	ConnectorUUID openapi_types.UUID `json:"connectorUUID"`
+
+	// Database Empty when the table has no database, as in MySQL sources.
+	Database string `json:"database"`
+
+	// Depth 1 for a table built straight from the given table, 2 for one built from those, and so on. Tables outside the caller's environment count toward it but aren't listed.
+	Depth       int                             `json:"depth"`
+	Description *PayloadsDataCatalogDescription `json:"description,omitempty"`
+
+	// Kind source_table: in a database Artie reads. destination_table: written by an Artie pipeline. dbt_model: built by dbt. warehouse_table: another warehouse table.
+	Kind PayloadsDataCatalogDownstreamTableKind `json:"kind"`
+
+	// Owner The owner's email.
+	Owner *string `json:"owner,omitempty"`
+
+	// Queries30d Queries in the 30 days before the warehouse's query history was last read.
+	Queries30d int `json:"queries30d"`
+
+	// Schema Empty when the table has no schema.
+	Schema string `json:"schema"`
+
+	// Table The table name, in the case the connector stores it.
+	Table string `json:"table"`
+
+	// Via What moves data into it from the tables one step closer: artie_pipeline, dbt, or query for another query the warehouse ran.
+	Via []string `json:"via"`
+}
+
+// PayloadsDataCatalogDownstreamTableCertification certified: someone vouched for the table. deprecated: don't build on it.
+type PayloadsDataCatalogDownstreamTableCertification string
+
+// PayloadsDataCatalogDownstreamTableKind source_table: in a database Artie reads. destination_table: written by an Artie pipeline. dbt_model: built by dbt. warehouse_table: another warehouse table.
+type PayloadsDataCatalogDownstreamTableKind string
+
+// PayloadsDataCatalogImpact defines model for PayloadsDataCatalogImpact.
+type PayloadsDataCatalogImpact struct {
+	// Downstream Tables built from the given table, directly or through others, nearest first, up to 50.
+	Downstream []PayloadsDataCatalogDownstreamTable `json:"downstream"`
+
+	// DownstreamCount How many downstream tables there are. More than the tables listed when the list was cut at 50.
+	DownstreamCount int `json:"downstreamCount"`
+
+	// Owners The emails of every downstream table's owner, including tables cut from the list, so they can be told before a change.
+	Owners []string `json:"owners"`
+}
+
+// PayloadsDataCatalogJoin defines model for PayloadsDataCatalogJoin.
+type PayloadsDataCatalogJoin struct {
+	// Condition The ON clause queries used, like orders.customer_id = customers.id.
+	Condition  string                      `json:"condition"`
+	Queries30d int                         `json:"queries30d"`
+	Table      PayloadsDataCatalogTableRef `json:"table"`
 }
 
 // PayloadsDataCatalogMatch defines model for PayloadsDataCatalogMatch.
@@ -1979,6 +2479,50 @@ type PayloadsDataCatalogMatchedObject struct {
 	Table *PayloadsDataCatalogTable `json:"table,omitempty"`
 }
 
+// PayloadsDataCatalogPIIColumn defines model for PayloadsDataCatalogPIIColumn.
+type PayloadsDataCatalogPIIColumn struct {
+	Category PayloadsDataCatalogPIIColumnCategory `json:"category"`
+
+	// Certification A deprecated table still stores its data.
+	Certification PayloadsDataCatalogPIIColumnCertification `json:"certification"`
+	Column        string                                    `json:"column"`
+	DataType      string                                    `json:"dataType"`
+
+	// KeptRaw Someone in Artie confirmed it's personal data and chose to keep it unhashed.
+	KeptRaw *bool `json:"keptRaw,omitempty"`
+
+	// Kind As in data_catalog_table_search.
+	Kind PayloadsDataCatalogPIIColumnKind `json:"kind"`
+
+	// Protection How the column's values are stored in this table, from the hash, encrypt and exclude settings of the Artie pipelines writing it. hashed, encrypted or excluded: a pipeline hashes, encrypts or no longer writes it, but if several source tables write this table, only some may, and the rest write it as the source has it. An excluded column's values are from before it was excluded, and it shows only until the next sync drops the column from the catalog. plain: no setting Artie could read names it, so treat it as stored as the source has it, except JSONB columns a table encrypts as a whole, which aren't detected. unknown: Artie doesn't write this table now (a source, dbt model, other warehouse table, or a paused Artie table with no setting naming the column), so don't say it's protected or not. It's the settings now, so rows written before a setting changed may differ, and it covers only this table: the source keeps its own values.
+	Protection PayloadsDataCatalogColumnProtection `json:"protection"`
+	Queries30d *int                                `json:"queries30d,omitempty"`
+
+	// Rule The rule that flagged the column, like Matched the *EMAIL* rule. Rules read names and types, not values, so the flag is a guess unless keptRaw is true.
+	Rule  string                      `json:"rule"`
+	Table PayloadsDataCatalogTableRef `json:"table"`
+}
+
+// PayloadsDataCatalogPIIColumnCategory defines model for PayloadsDataCatalogPIIColumn.Category.
+type PayloadsDataCatalogPIIColumnCategory string
+
+// PayloadsDataCatalogPIIColumnCertification A deprecated table still stores its data.
+type PayloadsDataCatalogPIIColumnCertification string
+
+// PayloadsDataCatalogPIIColumnKind As in data_catalog_table_search.
+type PayloadsDataCatalogPIIColumnKind string
+
+// PayloadsDataCatalogQuery defines model for PayloadsDataCatalogQuery.
+type PayloadsDataCatalogQuery struct {
+	// At When it last ran.
+	At      time.Time `json:"at"`
+	Runs30d int       `json:"runs30d"`
+
+	// Sql Literals are replaced with ?. Cut at about 2 KB, ending in ...
+	Sql  string  `json:"sql"`
+	User *string `json:"user,omitempty"`
+}
+
 // PayloadsDataCatalogSchema defines model for PayloadsDataCatalogSchema.
 type PayloadsDataCatalogSchema struct {
 	// DatabaseName The database the schema is in.
@@ -1987,6 +2531,29 @@ type PayloadsDataCatalogSchema struct {
 	// Name The schema name.
 	Name string `json:"name"`
 }
+
+// PayloadsDataCatalogSchemaChange defines model for PayloadsDataCatalogSchemaChange.
+type PayloadsDataCatalogSchemaChange struct {
+	// At When the sync that found the change ran.
+	At     time.Time `json:"at"`
+	Column *string   `json:"column,omitempty"`
+
+	// ColumnCount How many columns a created table had, set only for created.
+	ColumnCount *int `json:"columnCount,omitempty"`
+
+	// DataType The added or dropped column's type.
+	DataType *string `json:"dataType,omitempty"`
+
+	// From The type a column changed from.
+	From *string                             `json:"from,omitempty"`
+	Kind PayloadsDataCatalogSchemaChangeKind `json:"kind"`
+
+	// To The type a column changed to.
+	To *string `json:"to,omitempty"`
+}
+
+// PayloadsDataCatalogSchemaChangeKind defines model for PayloadsDataCatalogSchemaChange.Kind.
+type PayloadsDataCatalogSchemaChangeKind string
 
 // PayloadsDataCatalogSearchRequest defines model for PayloadsDataCatalogSearchRequest.
 type PayloadsDataCatalogSearchRequest struct {
@@ -2004,6 +2571,140 @@ type PayloadsDataCatalogTable struct {
 
 	// SchemaName The schema the table is in.
 	SchemaName string `json:"schemaName"`
+}
+
+// PayloadsDataCatalogTableContext defines model for PayloadsDataCatalogTableContext.
+type PayloadsDataCatalogTableContext struct {
+	// Certification certified: someone vouched for the table. deprecated: don't build on it.
+	Certification PayloadsDataCatalogTableContextCertification `json:"certification"`
+
+	// CertifiedBy The email of who certified or deprecated it.
+	CertifiedBy *string `json:"certifiedBy,omitempty"`
+
+	// ColumnCount How many columns the table has. More than the columns listed when the list was cut at 200.
+	ColumnCount int                         `json:"columnCount"`
+	Columns     []PayloadsDataCatalogColumn `json:"columns"`
+
+	// ConnectorType The connector's type, such as snowflake or postgresql, which sets the SQL dialect.
+	ConnectorType string `json:"connectorType"`
+
+	// ConnectorUUID The connector the table is in.
+	ConnectorUUID openapi_types.UUID `json:"connectorUUID"`
+
+	// Database Empty when the table has no database, as in MySQL sources.
+	Database string `json:"database"`
+
+	// Dbt Set when dbt builds the table.
+	Dbt         *PayloadsDataCatalogDbt         `json:"dbt,omitempty"`
+	Description *PayloadsDataCatalogDescription `json:"description,omitempty"`
+
+	// Kind source_table: in a database Artie reads. destination_table: written by an Artie pipeline. dbt_model: built by dbt. warehouse_table: another warehouse table.
+	Kind PayloadsDataCatalogTableContextKind `json:"kind"`
+
+	// OftenJoinedWith Tables queries joined this one to, most joined first, up to 10.
+	OftenJoinedWith []PayloadsDataCatalogJoin `json:"oftenJoinedWith"`
+
+	// Owner The owner's email.
+	Owner *string `json:"owner,omitempty"`
+
+	// Queries30d Queries in the 30 days before the warehouse's query history was last read.
+	Queries30d int  `json:"queries30d"`
+	RowCount   *int `json:"rowCount,omitempty"`
+
+	// Schema Empty when the table has no schema.
+	Schema string `json:"schema"`
+
+	// SchemaWarning A column was dropped or changed type, other than to a longer text type, in the 7 days before the sync.
+	SchemaWarning *bool `json:"schemaWarning,omitempty"`
+
+	// Table The table name, in the case the connector stores it.
+	Table string `json:"table"`
+
+	// Terms Glossary terms people tagged the table with.
+	Terms *[]string `json:"terms,omitempty"`
+
+	// TopQueries The table's most run queries, up to 5.
+	TopQueries []PayloadsDataCatalogQuery `json:"topQueries"`
+
+	// TopUsers The warehouse users who queried the table most, up to 5.
+	TopUsers []PayloadsDataCatalogTopUser `json:"topUsers"`
+
+	// UsageCounted Which usage the warehouse's query history counted. With none, zero queries means unknown, not unused. With tables, column counts are unknown.
+	UsageCounted PayloadsDataCatalogTableContextUsageCounted `json:"usageCounted"`
+
+	// WrittenByArtie An Artie pipeline writes the table, keeping it in step with its source.
+	WrittenByArtie bool `json:"writtenByArtie"`
+}
+
+// PayloadsDataCatalogTableContextCertification certified: someone vouched for the table. deprecated: don't build on it.
+type PayloadsDataCatalogTableContextCertification string
+
+// PayloadsDataCatalogTableContextKind source_table: in a database Artie reads. destination_table: written by an Artie pipeline. dbt_model: built by dbt. warehouse_table: another warehouse table.
+type PayloadsDataCatalogTableContextKind string
+
+// PayloadsDataCatalogTableContextUsageCounted Which usage the warehouse's query history counted. With none, zero queries means unknown, not unused. With tables, column counts are unknown.
+type PayloadsDataCatalogTableContextUsageCounted string
+
+// PayloadsDataCatalogTableRef defines model for PayloadsDataCatalogTableRef.
+type PayloadsDataCatalogTableRef struct {
+	// ConnectorUUID The connector the table is in.
+	ConnectorUUID openapi_types.UUID `json:"connectorUUID"`
+
+	// Database Empty when the table has no database, as in MySQL sources.
+	Database string `json:"database"`
+
+	// Schema Empty when the table has no schema.
+	Schema string `json:"schema"`
+
+	// Table The table name, in the case the connector stores it.
+	Table string `json:"table"`
+}
+
+// PayloadsDataCatalogTableSummary defines model for PayloadsDataCatalogTableSummary.
+type PayloadsDataCatalogTableSummary struct {
+	// Certification certified: someone vouched for the table. deprecated: don't build on it.
+	Certification PayloadsDataCatalogTableSummaryCertification `json:"certification"`
+
+	// CertifiedBy The email of who certified or deprecated it.
+	CertifiedBy *string `json:"certifiedBy,omitempty"`
+
+	// ConnectorType The connector's type, such as snowflake or postgresql, which sets the SQL dialect.
+	ConnectorType string `json:"connectorType"`
+
+	// ConnectorUUID The connector the table is in.
+	ConnectorUUID openapi_types.UUID `json:"connectorUUID"`
+
+	// Database Empty when the table has no database, as in MySQL sources.
+	Database    string                          `json:"database"`
+	Description *PayloadsDataCatalogDescription `json:"description,omitempty"`
+
+	// Kind source_table: in a database Artie reads. destination_table: written by an Artie pipeline. dbt_model: built by dbt. warehouse_table: another warehouse table.
+	Kind PayloadsDataCatalogTableSummaryKind `json:"kind"`
+
+	// Owner The owner's email.
+	Owner *string `json:"owner,omitempty"`
+
+	// Queries30d Queries in the 30 days before the warehouse's query history was last read.
+	Queries30d int `json:"queries30d"`
+
+	// Schema Empty when the table has no schema.
+	Schema string `json:"schema"`
+
+	// Table The table name, in the case the connector stores it.
+	Table string `json:"table"`
+}
+
+// PayloadsDataCatalogTableSummaryCertification certified: someone vouched for the table. deprecated: don't build on it.
+type PayloadsDataCatalogTableSummaryCertification string
+
+// PayloadsDataCatalogTableSummaryKind source_table: in a database Artie reads. destination_table: written by an Artie pipeline. dbt_model: built by dbt. warehouse_table: another warehouse table.
+type PayloadsDataCatalogTableSummaryKind string
+
+// PayloadsDataCatalogTopUser defines model for PayloadsDataCatalogTopUser.
+type PayloadsDataCatalogTopUser struct {
+	// Name The warehouse user.
+	Name       string `json:"name"`
+	Queries30d int    `json:"queries30d"`
 }
 
 // PayloadsDatabaseListItem defines model for PayloadsDatabaseListItem.
@@ -2994,7 +3695,7 @@ type PayloadsPipelineAdvancedSettings struct {
 	// AppendOnly When true, rows are always appended instead of merged into the destination table. Use for append-only data such as event tracking.
 	AppendOnly *bool `json:"appendOnly,omitempty"`
 
-	// ArtieUpdatedAtColumnName Name for the column includeArtieUpdatedAtColumn adds, instead of __artie_updated_at. Always lowercase, as every column name is written. To change it, pause the pipeline and rename the column in the destination tables before resuming: Artie doesn't rename columns in tables it already created. Not supported for ClickHouse.
+	// ArtieUpdatedAtColumnName Name for the column includeArtieUpdatedAtColumn adds, instead of __artie_updated_at. Always lowercase, as every column name is written. To change it, pause the pipeline and rename the column in the destination tables before resuming: Artie doesn't rename columns in tables it already created. Not supported for ClickHouse or VeloDB.
 	ArtieUpdatedAtColumnName *string `json:"artieUpdatedAtColumnName,omitempty"`
 
 	// AutoEnableHistoryForNewTables When true, new source tables are added with history mode on; without autoReplicateNewTables they are added history-only.
@@ -3029,6 +3730,9 @@ type PayloadsPipelineAdvancedSettings struct {
 
 	// CastAllColumnsToString MongoDB and DocumentDB sources only: write every column, including the primary key, as a string. __artie_* columns keep their types.
 	CastAllColumnsToString *bool `json:"castAllColumnsToString,omitempty"`
+
+	// ClaimCheck Artie Cloud AWS data planes only: store rows too large for Kafka, up to 50 MiB, in S3 instead of skipping them.
+	ClaimCheck *bool `json:"claimCheck,omitempty"`
 
 	// DatabricksAutoLiquidClustering Databricks only: turn on automatic liquid clustering for every destination table.
 	DatabricksAutoLiquidClustering *bool `json:"databricksAutoLiquidClustering,omitempty"`
@@ -3687,6 +4391,9 @@ type PayloadsSourceReaderSettingsPayload struct {
 	// EnableRelationMessageCaching Postgres only: cache relation messages and skip the schema change check on each one.
 	EnableRelationMessageCaching *bool `json:"enableRelationMessageCaching,omitempty"`
 
+	// EnableTableMapCheck MySQL only: check each binlog rows event's column count against the reader's schema history. When they differ, the reader rebuilds the table's history from the server if the server's definition matches the event, and otherwise stops the pipeline.
+	EnableTableMapCheck *bool `json:"enableTableMapCheck,omitempty"`
+
 	// MaxConnIdleTimeSeconds Postgres only: close pooled connections idle this many seconds, up to 86400. 0 uses the driver default.
 	MaxConnIdleTimeSeconds *int `json:"maxConnIdleTimeSeconds,omitempty"`
 
@@ -3725,6 +4432,9 @@ type PayloadsSourceReaderSettingsPayload struct {
 
 	// S3PathMappings S3 sources only: which objects in the bucket feed which destination table.
 	S3PathMappings *[]PayloadsS3PathMapping `json:"s3PathMappings,omitempty"`
+
+	// SnapshotServiceName Oracle only: the service name backfills use on the connector's snapshot host, when it differs from this reader's service name. Ignored when the connector has no snapshot host.
+	SnapshotServiceName *string `json:"snapshotServiceName,omitempty"`
 
 	// UnifyAcrossDatabases Merge tables with the same schema and name from several databases (databasesToSync or unifyAcrossDatabasesRegex) into one destination table.
 	UnifyAcrossDatabases *bool `json:"unifyAcrossDatabases,omitempty"`
@@ -3770,6 +4480,9 @@ type PayloadsSourceReaderTable struct {
 
 	// Schema The table's schema. For MongoDB in deploymentScopedMode, its database.
 	Schema *string `json:"schema,omitempty"`
+
+	// SkipNoOpUpdates PostgreSQL sources only: skip update events whose before and after rows are identical after this table's column filters, for every pipeline on this source reader. Requires REPLICA IDENTITY FULL.
+	SkipNoOpUpdates *bool `json:"skipNoOpUpdates,omitempty"`
 
 	// UnifyAcrossDatabases Merge this table across databases, when the source reader's unifyAcrossDatabases setting is on. Only PlanetScale checks it per table.
 	UnifyAcrossDatabases *bool `json:"unifyAcrossDatabases,omitempty"`
@@ -3968,7 +4681,9 @@ type PayloadsTableAdvancedSettings struct {
 	FlushIntervalSeconds *int `json:"flushIntervalSeconds,omitempty"`
 
 	// FlushSizeKb Buffered data, in KB, that triggers a flush to the destination, up to 1.5 GB.
-	FlushSizeKb                     *int      `json:"flushSizeKb,omitempty"`
+	FlushSizeKb *int `json:"flushSizeKb,omitempty"`
+
+	// HistoryTableBackfillFromSchemas Source schemas the history table's next backfill reads from, set by the backfill request; empty reads every schema.
 	HistoryTableBackfillFromSchemas *[]string `json:"historyTableBackfillFromSchemas,omitempty"`
 
 	// IcebergPartitionSpec Iceberg only: partition transforms applied when Transfer creates this table or while it is still empty. Changing it later does not repartition existing data.
@@ -4986,6 +5701,9 @@ type RouterConnectorDropReplicationSlotRequest struct {
 	SlotName string `json:"slotName"`
 }
 
+// RouterConnectorEntryPoint defines model for RouterConnectorEntryPoint.
+type RouterConnectorEntryPoint string
+
 // RouterConnectorFetchPostgresPublicationsRequest defines model for RouterConnectorFetchPostgresPublicationsRequest.
 type RouterConnectorFetchPostgresPublicationsRequest struct {
 	Connector    PayloadsConnectorPayload `json:"connector"`
@@ -5024,7 +5742,7 @@ type RouterConnectorGenerateShadowScriptResponse struct {
 
 // RouterConnectorPingRequest defines model for RouterConnectorPingRequest.
 type RouterConnectorPingRequest struct {
-	// ConnectionRole Whether the connector is being set up as a source or a destination. Only labels the connection-test event; the test itself is the same. Omit if unknown.
+	// ConnectionRole Whether the connector is being set up as a source or a destination. Only labels the connection-test event; the test itself is the same. Omit if unknown. A type that can only be a source, or only a destination, gets that role.
 	ConnectionRole *RouterConnectorConnectionRole `json:"connectionRole,omitempty"`
 
 	// DataPlaneName The data plane to connect from. Empty uses the company's default data plane.
@@ -5035,6 +5753,9 @@ type RouterConnectorPingRequest struct {
 
 	// DraftPipelineUUID On create only: the draft pipeline this connector is for.
 	DraftPipelineUUID *openapi_types.UUID `json:"draftPipelineUUID,omitempty"`
+
+	// EntryPoint For the dashboard: where the connector form was opened, the data catalog or pipelines. Only labels the connection-test event. Defaults to pipelines.
+	EntryPoint *RouterConnectorEntryPoint `json:"entryPoint,omitempty"`
 
 	// EnvironmentUUID On create only: the environment for the new connector. Required for company-wide API keys and MCP grants; ignored for environment-bound credentials.
 	EnvironmentUUID *openapi_types.UUID `json:"environmentUUID,omitempty"`
@@ -5251,6 +5972,75 @@ type RouterCreateKafkaUserRequest struct {
 	Username string `json:"username"`
 }
 
+// RouterDataCatalogPIIColumnsResponse defines model for RouterDataCatalogPIIColumnsResponse.
+type RouterDataCatalogPIIColumnsResponse struct {
+	// Available False when the company's catalog isn't set up yet. message then says what to use instead.
+	Available bool `json:"available"`
+
+	// Columns Flagged columns, most queried first.
+	Columns []PayloadsDataCatalogPIIColumn `json:"columns"`
+	Message *string                        `json:"message,omitempty"`
+
+	// SyncedAt When the catalog was last built. It's rebuilt daily, so it can be a day behind the warehouse.
+	SyncedAt *time.Time `json:"syncedAt,omitempty"`
+
+	// Total How many columns are flagged. More than the columns listed when the list was cut at limit.
+	Total int `json:"total"`
+}
+
+// RouterDataCatalogTableContextResponse defines model for RouterDataCatalogTableContextResponse.
+type RouterDataCatalogTableContextResponse struct {
+	// Available False when the company's catalog isn't set up yet. message then says what to use instead.
+	Available bool    `json:"available"`
+	Message   *string `json:"message,omitempty"`
+
+	// SyncedAt When the catalog was last built. It's rebuilt daily, so it can be a day behind the warehouse.
+	SyncedAt *time.Time `json:"syncedAt,omitempty"`
+
+	// Table Missing when available is false.
+	Table *PayloadsDataCatalogTableContext `json:"table,omitempty"`
+}
+
+// RouterDataCatalogTableImpactResponse defines model for RouterDataCatalogTableImpactResponse.
+type RouterDataCatalogTableImpactResponse struct {
+	// Available False when the company's catalog isn't set up yet. message then says what to use instead.
+	Available bool `json:"available"`
+
+	// Impact Missing when available is false.
+	Impact  *PayloadsDataCatalogImpact `json:"impact,omitempty"`
+	Message *string                    `json:"message,omitempty"`
+
+	// SyncedAt When the catalog was last built. It's rebuilt daily, so it can be a day behind the warehouse.
+	SyncedAt *time.Time `json:"syncedAt,omitempty"`
+}
+
+// RouterDataCatalogTableSchemaHistoryResponse defines model for RouterDataCatalogTableSchemaHistoryResponse.
+type RouterDataCatalogTableSchemaHistoryResponse struct {
+	// Available False when the company's catalog isn't set up yet. message then says what to use instead.
+	Available bool `json:"available"`
+
+	// Changes The table's column changes the daily sync found, newest first, up to the 20 most recent. A change shows at the time of the sync that found it, and a renamed column shows as one dropped and one added.
+	Changes []PayloadsDataCatalogSchemaChange `json:"changes"`
+	Message *string                           `json:"message,omitempty"`
+
+	// SyncedAt When the catalog was last built. It's rebuilt daily, so it can be a day behind the warehouse.
+	SyncedAt *time.Time `json:"syncedAt,omitempty"`
+}
+
+// RouterDataCatalogTableSearchResponse defines model for RouterDataCatalogTableSearchResponse.
+type RouterDataCatalogTableSearchResponse struct {
+	// Available False when the company's catalog isn't set up yet. message then says what to use instead.
+	Available bool    `json:"available"`
+	Message   *string `json:"message,omitempty"`
+
+	// SyncedAt When the catalog was last built. It's rebuilt daily, so it can be a day behind the warehouse.
+	SyncedAt *time.Time                        `json:"syncedAt,omitempty"`
+	Tables   []PayloadsDataCatalogTableSummary `json:"tables"`
+
+	// Total How many tables matched. More than the tables listed when the list was cut at limit.
+	Total int `json:"total"`
+}
+
 // RouterIncreaseKafkaTopicPartitionsRequest defines model for RouterIncreaseKafkaTopicPartitionsRequest.
 type RouterIncreaseKafkaTopicPartitionsRequest struct {
 	// CurrentPartitionCount The topic's partition count now, from the topic list.
@@ -5463,7 +6253,7 @@ type RouterPipelineBackfillRequest struct {
 	// BackfillFromDatabases Optional source databases to backfill for regular-table backfills. Requires beforeBackfill to be the empty-string do-nothing option.
 	BackfillFromDatabases *[]string `json:"backfillFromDatabases,omitempty"`
 
-	// BackfillFromSchemas Optional source schemas to backfill for regular-table backfills. Requires beforeBackfill to be the empty-string do-nothing option.
+	// BackfillFromSchemas Optional source schemas to backfill, for regular-table and history-table backfills. Requires beforeBackfill to be the empty-string do-nothing option.
 	BackfillFromSchemas *[]string `json:"backfillFromSchemas,omitempty"`
 
 	// BeforeBackfill Destination handling before the backfill: empty string leaves existing data unchanged, truncate_table truncates the destination table, drop_table drops it, and swap_table rebuilds it on the side and swaps it in once the backfill finishes.
@@ -5963,6 +6753,72 @@ type ConnectorFetchTablesParams struct {
 
 	// SchemaName Schema to list tables from, from connector_fetch_schemas. Defaults to the connector type's default schema, such as public for Postgres. Ignored for PlanetScale, which lists the database's tables.
 	SchemaName *string `form:"schemaName,omitempty" json:"schemaName,omitempty"`
+}
+
+// DataCatalogPiiColumnsParams defines parameters for DataCatalogPiiColumns.
+type DataCatalogPiiColumnsParams struct {
+	// Category Only columns of this category. Every category if left out.
+	Category *DataCatalogPiiColumnsParamsCategory `form:"category,omitempty" json:"category,omitempty"`
+
+	// Limit How many columns to return, 100 if left out.
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// DataCatalogPiiColumnsParamsCategory defines parameters for DataCatalogPiiColumns.
+type DataCatalogPiiColumnsParamsCategory string
+
+// DataCatalogTableSearchParams defines parameters for DataCatalogTableSearch.
+type DataCatalogTableSearchParams struct {
+	// Query Words to match against table, schema and database names, descriptions, glossary terms and column names. Every word must match. Empty lists the most queried tables. At most 100 characters.
+	Query *string `form:"query,omitempty" json:"query,omitempty"`
+
+	// Limit How many tables to return, 20 if left out.
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// DataCatalogTableContextParams defines parameters for DataCatalogTableContext.
+type DataCatalogTableContextParams struct {
+	// ConnectorUUID The table's connectorUUID from data_catalog_table_search.
+	ConnectorUUID openapi_types.UUID `form:"connectorUUID" json:"connectorUUID"`
+
+	// Database Empty when the table has no database.
+	Database *string `form:"database,omitempty" json:"database,omitempty"`
+
+	// Schema Empty when the table has no schema.
+	Schema *string `form:"schema,omitempty" json:"schema,omitempty"`
+
+	// Table The table name. A name in another case matches when only one table has it.
+	Table string `form:"table" json:"table"`
+}
+
+// DataCatalogTableImpactParams defines parameters for DataCatalogTableImpact.
+type DataCatalogTableImpactParams struct {
+	// ConnectorUUID The table's connectorUUID from data_catalog_table_search.
+	ConnectorUUID openapi_types.UUID `form:"connectorUUID" json:"connectorUUID"`
+
+	// Database Empty when the table has no database.
+	Database *string `form:"database,omitempty" json:"database,omitempty"`
+
+	// Schema Empty when the table has no schema.
+	Schema *string `form:"schema,omitempty" json:"schema,omitempty"`
+
+	// Table The table name. A name in another case matches when only one table has it.
+	Table string `form:"table" json:"table"`
+}
+
+// DataCatalogTableSchemaHistoryParams defines parameters for DataCatalogTableSchemaHistory.
+type DataCatalogTableSchemaHistoryParams struct {
+	// ConnectorUUID The table's connectorUUID from data_catalog_table_search.
+	ConnectorUUID openapi_types.UUID `form:"connectorUUID" json:"connectorUUID"`
+
+	// Database Empty when the table has no database.
+	Database *string `form:"database,omitempty" json:"database,omitempty"`
+
+	// Schema Empty when the table has no schema.
+	Schema *string `form:"schema,omitempty" json:"schema,omitempty"`
+
+	// Table The table name. A name in another case matches when only one table has it.
+	Table string `form:"table" json:"table"`
 }
 
 // KafkaClusterListParams defines parameters for KafkaClusterList.
@@ -7851,6 +8707,13 @@ type ClientInterface interface {
 	// Corresponds with GET /connectors/{uuid}/tables (the `ConnectorFetchTables` operationId).
 	ConnectorFetchTables(ctx context.Context, uuid string, params *ConnectorFetchTablesParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// DataCatalogPiiColumns List columns that look like personal data
+	//
+	// Returns the columns in the company's last catalog sync that a rule flagged as personal data, most queried first, with how each is stored. A company without a synced catalog gets available false and a message, not an error.
+	//
+	// Corresponds with GET /data-catalog/pii-columns (the `DataCatalogPiiColumns` operationId).
+	DataCatalogPiiColumns(ctx context.Context, params *DataCatalogPiiColumnsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// DataCatalogSearchWithBody Search the data catalog
 	//
 	// Searches across the company's data catalog using full-text search.
@@ -7868,6 +8731,34 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /data-catalog/search (the `DataCatalogSearch` operationId).
 	DataCatalogSearch(ctx context.Context, body DataCatalogSearchJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DataCatalogTableSearch Search the data catalog's tables
+	//
+	// Returns the tables in the company's last catalog sync that match every word of the query, best match first, with what people wrote about them in Artie. A company without a synced catalog gets available false and a message, not an error.
+	//
+	// Corresponds with GET /data-catalog/tables (the `DataCatalogTableSearch` operationId).
+	DataCatalogTableSearch(ctx context.Context, params *DataCatalogTableSearchParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DataCatalogTableContext Get a table's context from the data catalog
+	//
+	// Returns a table's columns, descriptions, owner, certification, top queries and often-joined tables from the company's last catalog sync. Returns 404 when the catalog has no such table, and 409 when a sync replaced the catalog while it was read, which a retry fixes. A company without a synced catalog gets available false and a message, not an error.
+	//
+	// Corresponds with GET /data-catalog/tables/context (the `DataCatalogTableContext` operationId).
+	DataCatalogTableContext(ctx context.Context, params *DataCatalogTableContextParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DataCatalogTableImpact Get what a table change can break
+	//
+	// Returns the tables downstream of a table in the company's last catalog sync, nearest first, with their owners. Returns 404 when the catalog has no such table. A company without a synced catalog gets available false and a message, not an error.
+	//
+	// Corresponds with GET /data-catalog/tables/impact (the `DataCatalogTableImpact` operationId).
+	DataCatalogTableImpact(ctx context.Context, params *DataCatalogTableImpactParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DataCatalogTableSchemaHistory Get a table's schema history
+	//
+	// Returns a table's column changes from the company's catalog syncs, newest first. Returns 404 when the catalog has no such table, and 409 when a sync replaced the catalog while it was read, which a retry fixes. A company without a synced catalog gets available false and a message, not an error.
+	//
+	// Corresponds with GET /data-catalog/tables/schema-history (the `DataCatalogTableSchemaHistory` operationId).
+	DataCatalogTableSchemaHistory(ctx context.Context, params *DataCatalogTableSchemaHistoryParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// EncryptionKeyList List encryption keys
 	//
@@ -8669,7 +9560,7 @@ type ClientInterface interface {
 
 	// PipelineBackfillTablesWithBody Backfill pipeline tables
 	//
-	// Triggers a backfill for the given tables in the pipeline and redeploys it. beforeBackfill sets what happens to the destination table first: the empty string keeps its rows, truncate_table empties it, drop_table drops it, and swap_table rebuilds the table on the side and swaps it in once the backfill finishes. swap_table must be enabled for the company, works only on Snowflake and Databricks destinations, and can't be used for history tables. keepOldTable, with swap_table only, keeps the old rows in a separate table until the next swap_table backfill of that table. backfillFromSchemas and backfillFromDatabases narrow a regular-table backfill and need the empty-string option. A Kafka destination only accepts the empty-string option. backfillBatchSize and backfillDefaults set the backfill speed and are saved on the pipeline's source reader before the backfill starts, so later backfills use them too; a shared source reader rejects them.
+	// Triggers a backfill for the given tables in the pipeline and redeploys it. beforeBackfill sets what happens to the destination table first: the empty string keeps its rows, truncate_table empties it, drop_table drops it, and swap_table rebuilds the table on the side and swaps it in once the backfill finishes. swap_table must be enabled for the company, works only on Snowflake and Databricks destinations, and can't be used for history tables. keepOldTable, with swap_table only, keeps the old rows in a separate table until the next swap_table backfill of that table. backfillFromSchemas narrows a regular-table or history-table backfill, backfillFromDatabases a regular-table backfill, and both need the empty-string option. A Kafka destination only accepts the empty-string option. backfillBatchSize and backfillDefaults set the backfill speed and are saved on the pipeline's source reader before the backfill starts, so later backfills use them too; a shared source reader rejects them.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -8678,7 +9569,7 @@ type ClientInterface interface {
 
 	// PipelineBackfillTables Backfill pipeline tables
 	//
-	// Triggers a backfill for the given tables in the pipeline and redeploys it. beforeBackfill sets what happens to the destination table first: the empty string keeps its rows, truncate_table empties it, drop_table drops it, and swap_table rebuilds the table on the side and swaps it in once the backfill finishes. swap_table must be enabled for the company, works only on Snowflake and Databricks destinations, and can't be used for history tables. keepOldTable, with swap_table only, keeps the old rows in a separate table until the next swap_table backfill of that table. backfillFromSchemas and backfillFromDatabases narrow a regular-table backfill and need the empty-string option. A Kafka destination only accepts the empty-string option. backfillBatchSize and backfillDefaults set the backfill speed and are saved on the pipeline's source reader before the backfill starts, so later backfills use them too; a shared source reader rejects them.
+	// Triggers a backfill for the given tables in the pipeline and redeploys it. beforeBackfill sets what happens to the destination table first: the empty string keeps its rows, truncate_table empties it, drop_table drops it, and swap_table rebuilds the table on the side and swaps it in once the backfill finishes. swap_table must be enabled for the company, works only on Snowflake and Databricks destinations, and can't be used for history tables. keepOldTable, with swap_table only, keeps the old rows in a separate table until the next swap_table backfill of that table. backfillFromSchemas narrows a regular-table or history-table backfill, backfillFromDatabases a regular-table backfill, and both need the empty-string option. A Kafka destination only accepts the empty-string option. backfillBatchSize and backfillDefaults set the backfill speed and are saved on the pipeline's source reader before the backfill starts, so later backfills use them too; a shared source reader rejects them.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -9907,6 +10798,23 @@ func (c *Client) ConnectorFetchTables(ctx context.Context, uuid string, params *
 	return c.Client.Do(req)
 }
 
+// DataCatalogPiiColumns List columns that look like personal data
+//
+// Returns the columns in the company's last catalog sync that a rule flagged as personal data, most queried first, with how each is stored. A company without a synced catalog gets available false and a message, not an error.
+//
+// Corresponds with GET /data-catalog/pii-columns (the `DataCatalogPiiColumns` operationId).
+func (c *Client) DataCatalogPiiColumns(ctx context.Context, params *DataCatalogPiiColumnsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDataCatalogPiiColumnsRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // DataCatalogSearchWithBody Search the data catalog
 //
 // Searches across the company's data catalog using full-text search.
@@ -9935,6 +10843,74 @@ func (c *Client) DataCatalogSearchWithBody(ctx context.Context, contentType stri
 // Corresponds with POST /data-catalog/search (the `DataCatalogSearch` operationId).
 func (c *Client) DataCatalogSearch(ctx context.Context, body DataCatalogSearchJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewDataCatalogSearchRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DataCatalogTableSearch Search the data catalog's tables
+//
+// Returns the tables in the company's last catalog sync that match every word of the query, best match first, with what people wrote about them in Artie. A company without a synced catalog gets available false and a message, not an error.
+//
+// Corresponds with GET /data-catalog/tables (the `DataCatalogTableSearch` operationId).
+func (c *Client) DataCatalogTableSearch(ctx context.Context, params *DataCatalogTableSearchParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDataCatalogTableSearchRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DataCatalogTableContext Get a table's context from the data catalog
+//
+// Returns a table's columns, descriptions, owner, certification, top queries and often-joined tables from the company's last catalog sync. Returns 404 when the catalog has no such table, and 409 when a sync replaced the catalog while it was read, which a retry fixes. A company without a synced catalog gets available false and a message, not an error.
+//
+// Corresponds with GET /data-catalog/tables/context (the `DataCatalogTableContext` operationId).
+func (c *Client) DataCatalogTableContext(ctx context.Context, params *DataCatalogTableContextParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDataCatalogTableContextRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DataCatalogTableImpact Get what a table change can break
+//
+// Returns the tables downstream of a table in the company's last catalog sync, nearest first, with their owners. Returns 404 when the catalog has no such table. A company without a synced catalog gets available false and a message, not an error.
+//
+// Corresponds with GET /data-catalog/tables/impact (the `DataCatalogTableImpact` operationId).
+func (c *Client) DataCatalogTableImpact(ctx context.Context, params *DataCatalogTableImpactParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDataCatalogTableImpactRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DataCatalogTableSchemaHistory Get a table's schema history
+//
+// Returns a table's column changes from the company's catalog syncs, newest first. Returns 404 when the catalog has no such table, and 409 when a sync replaced the catalog while it was read, which a retry fixes. A company without a synced catalog gets available false and a message, not an error.
+//
+// Corresponds with GET /data-catalog/tables/schema-history (the `DataCatalogTableSchemaHistory` operationId).
+func (c *Client) DataCatalogTableSchemaHistory(ctx context.Context, params *DataCatalogTableSchemaHistoryParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDataCatalogTableSchemaHistoryRequest(c.Server, params)
 	if err != nil {
 		return nil, err
 	}
@@ -11725,7 +12701,7 @@ func (c *Client) PipelineTriggerAutomaticSchemaChanges(ctx context.Context, uuid
 
 // PipelineBackfillTablesWithBody Backfill pipeline tables
 //
-// Triggers a backfill for the given tables in the pipeline and redeploys it. beforeBackfill sets what happens to the destination table first: the empty string keeps its rows, truncate_table empties it, drop_table drops it, and swap_table rebuilds the table on the side and swaps it in once the backfill finishes. swap_table must be enabled for the company, works only on Snowflake and Databricks destinations, and can't be used for history tables. keepOldTable, with swap_table only, keeps the old rows in a separate table until the next swap_table backfill of that table. backfillFromSchemas and backfillFromDatabases narrow a regular-table backfill and need the empty-string option. A Kafka destination only accepts the empty-string option. backfillBatchSize and backfillDefaults set the backfill speed and are saved on the pipeline's source reader before the backfill starts, so later backfills use them too; a shared source reader rejects them.
+// Triggers a backfill for the given tables in the pipeline and redeploys it. beforeBackfill sets what happens to the destination table first: the empty string keeps its rows, truncate_table empties it, drop_table drops it, and swap_table rebuilds the table on the side and swaps it in once the backfill finishes. swap_table must be enabled for the company, works only on Snowflake and Databricks destinations, and can't be used for history tables. keepOldTable, with swap_table only, keeps the old rows in a separate table until the next swap_table backfill of that table. backfillFromSchemas narrows a regular-table or history-table backfill, backfillFromDatabases a regular-table backfill, and both need the empty-string option. A Kafka destination only accepts the empty-string option. backfillBatchSize and backfillDefaults set the backfill speed and are saved on the pipeline's source reader before the backfill starts, so later backfills use them too; a shared source reader rejects them.
 //
 // Takes any type of body and a specified content type.
 //
@@ -11744,7 +12720,7 @@ func (c *Client) PipelineBackfillTablesWithBody(ctx context.Context, uuid string
 
 // PipelineBackfillTables Backfill pipeline tables
 //
-// Triggers a backfill for the given tables in the pipeline and redeploys it. beforeBackfill sets what happens to the destination table first: the empty string keeps its rows, truncate_table empties it, drop_table drops it, and swap_table rebuilds the table on the side and swaps it in once the backfill finishes. swap_table must be enabled for the company, works only on Snowflake and Databricks destinations, and can't be used for history tables. keepOldTable, with swap_table only, keeps the old rows in a separate table until the next swap_table backfill of that table. backfillFromSchemas and backfillFromDatabases narrow a regular-table backfill and need the empty-string option. A Kafka destination only accepts the empty-string option. backfillBatchSize and backfillDefaults set the backfill speed and are saved on the pipeline's source reader before the backfill starts, so later backfills use them too; a shared source reader rejects them.
+// Triggers a backfill for the given tables in the pipeline and redeploys it. beforeBackfill sets what happens to the destination table first: the empty string keeps its rows, truncate_table empties it, drop_table drops it, and swap_table rebuilds the table on the side and swaps it in once the backfill finishes. swap_table must be enabled for the company, works only on Snowflake and Databricks destinations, and can't be used for history tables. keepOldTable, with swap_table only, keeps the old rows in a separate table until the next swap_table backfill of that table. backfillFromSchemas narrows a regular-table or history-table backfill, backfillFromDatabases a regular-table backfill, and both need the empty-string option. A Kafka destination only accepts the empty-string option. backfillBatchSize and backfillDefaults set the backfill speed and are saved on the pipeline's source reader before the backfill starts, so later backfills use them too; a shared source reader rejects them.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -14052,6 +15028,72 @@ func NewConnectorFetchTablesRequest(server string, uuid string, params *Connecto
 	return req, nil
 }
 
+// NewDataCatalogPiiColumnsRequest constructs an http.Request for the DataCatalogPiiColumns method
+func NewDataCatalogPiiColumnsRequest(server string, params *DataCatalogPiiColumnsParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/data-catalog/pii-columns")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Category != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "category", *params.Category, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "null", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewDataCatalogSearchRequest calls the generic DataCatalogSearch builder with application/json body
 func NewDataCatalogSearchRequest(server string, body DataCatalogSearchJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -14088,6 +15130,318 @@ func NewDataCatalogSearchRequestWithBody(server string, contentType string, body
 	}
 
 	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewDataCatalogTableSearchRequest constructs an http.Request for the DataCatalogTableSearch method
+func NewDataCatalogTableSearchRequest(server string, params *DataCatalogTableSearchParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/data-catalog/tables")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Query != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "query", *params.Query, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "null", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewDataCatalogTableContextRequest constructs an http.Request for the DataCatalogTableContext method
+func NewDataCatalogTableContextRequest(server string, params *DataCatalogTableContextParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/data-catalog/tables/context")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "connectorUUID", params.ConnectorUUID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if params.Database != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "database", *params.Database, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Schema != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "schema", *params.Schema, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "table", params.Table, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewDataCatalogTableImpactRequest constructs an http.Request for the DataCatalogTableImpact method
+func NewDataCatalogTableImpactRequest(server string, params *DataCatalogTableImpactParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/data-catalog/tables/impact")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "connectorUUID", params.ConnectorUUID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if params.Database != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "database", *params.Database, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Schema != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "schema", *params.Schema, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "table", params.Table, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewDataCatalogTableSchemaHistoryRequest constructs an http.Request for the DataCatalogTableSchemaHistory method
+func NewDataCatalogTableSchemaHistoryRequest(server string, params *DataCatalogTableSchemaHistoryParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/data-catalog/tables/schema-history")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "connectorUUID", params.ConnectorUUID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if params.Database != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "database", *params.Database, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Schema != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "schema", *params.Schema, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "table", params.Table, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
 
 	return req, nil
 }
@@ -19017,6 +20371,15 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /connectors/{uuid}/tables (the `ConnectorFetchTables` operationId).
 	ConnectorFetchTablesWithResponse(ctx context.Context, uuid string, params *ConnectorFetchTablesParams, reqEditors ...RequestEditorFn) (*ConnectorFetchTablesResponse, error)
 
+	// DataCatalogPiiColumnsWithResponse List columns that look like personal data
+	//
+	// Returns the columns in the company's last catalog sync that a rule flagged as personal data, most queried first, with how each is stored. A company without a synced catalog gets available false and a message, not an error.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /data-catalog/pii-columns (the `DataCatalogPiiColumns` operationId).
+	DataCatalogPiiColumnsWithResponse(ctx context.Context, params *DataCatalogPiiColumnsParams, reqEditors ...RequestEditorFn) (*DataCatalogPiiColumnsResponse, error)
+
 	// DataCatalogSearchWithBodyWithResponse Search the data catalog
 	//
 	// Searches across the company's data catalog using full-text search.
@@ -19034,6 +20397,42 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /data-catalog/search (the `DataCatalogSearch` operationId).
 	DataCatalogSearchWithResponse(ctx context.Context, body DataCatalogSearchJSONRequestBody, reqEditors ...RequestEditorFn) (*DataCatalogSearchResponse, error)
+
+	// DataCatalogTableSearchWithResponse Search the data catalog's tables
+	//
+	// Returns the tables in the company's last catalog sync that match every word of the query, best match first, with what people wrote about them in Artie. A company without a synced catalog gets available false and a message, not an error.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /data-catalog/tables (the `DataCatalogTableSearch` operationId).
+	DataCatalogTableSearchWithResponse(ctx context.Context, params *DataCatalogTableSearchParams, reqEditors ...RequestEditorFn) (*DataCatalogTableSearchResponse, error)
+
+	// DataCatalogTableContextWithResponse Get a table's context from the data catalog
+	//
+	// Returns a table's columns, descriptions, owner, certification, top queries and often-joined tables from the company's last catalog sync. Returns 404 when the catalog has no such table, and 409 when a sync replaced the catalog while it was read, which a retry fixes. A company without a synced catalog gets available false and a message, not an error.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /data-catalog/tables/context (the `DataCatalogTableContext` operationId).
+	DataCatalogTableContextWithResponse(ctx context.Context, params *DataCatalogTableContextParams, reqEditors ...RequestEditorFn) (*DataCatalogTableContextResponse, error)
+
+	// DataCatalogTableImpactWithResponse Get what a table change can break
+	//
+	// Returns the tables downstream of a table in the company's last catalog sync, nearest first, with their owners. Returns 404 when the catalog has no such table. A company without a synced catalog gets available false and a message, not an error.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /data-catalog/tables/impact (the `DataCatalogTableImpact` operationId).
+	DataCatalogTableImpactWithResponse(ctx context.Context, params *DataCatalogTableImpactParams, reqEditors ...RequestEditorFn) (*DataCatalogTableImpactResponse, error)
+
+	// DataCatalogTableSchemaHistoryWithResponse Get a table's schema history
+	//
+	// Returns a table's column changes from the company's catalog syncs, newest first. Returns 404 when the catalog has no such table, and 409 when a sync replaced the catalog while it was read, which a retry fixes. A company without a synced catalog gets available false and a message, not an error.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /data-catalog/tables/schema-history (the `DataCatalogTableSchemaHistory` operationId).
+	DataCatalogTableSchemaHistoryWithResponse(ctx context.Context, params *DataCatalogTableSchemaHistoryParams, reqEditors ...RequestEditorFn) (*DataCatalogTableSchemaHistoryResponse, error)
 
 	// EncryptionKeyListWithResponse List encryption keys
 	//
@@ -19919,7 +21318,7 @@ type ClientWithResponsesInterface interface {
 
 	// PipelineBackfillTablesWithBodyWithResponse Backfill pipeline tables
 	//
-	// Triggers a backfill for the given tables in the pipeline and redeploys it. beforeBackfill sets what happens to the destination table first: the empty string keeps its rows, truncate_table empties it, drop_table drops it, and swap_table rebuilds the table on the side and swaps it in once the backfill finishes. swap_table must be enabled for the company, works only on Snowflake and Databricks destinations, and can't be used for history tables. keepOldTable, with swap_table only, keeps the old rows in a separate table until the next swap_table backfill of that table. backfillFromSchemas and backfillFromDatabases narrow a regular-table backfill and need the empty-string option. A Kafka destination only accepts the empty-string option. backfillBatchSize and backfillDefaults set the backfill speed and are saved on the pipeline's source reader before the backfill starts, so later backfills use them too; a shared source reader rejects them.
+	// Triggers a backfill for the given tables in the pipeline and redeploys it. beforeBackfill sets what happens to the destination table first: the empty string keeps its rows, truncate_table empties it, drop_table drops it, and swap_table rebuilds the table on the side and swaps it in once the backfill finishes. swap_table must be enabled for the company, works only on Snowflake and Databricks destinations, and can't be used for history tables. keepOldTable, with swap_table only, keeps the old rows in a separate table until the next swap_table backfill of that table. backfillFromSchemas narrows a regular-table or history-table backfill, backfillFromDatabases a regular-table backfill, and both need the empty-string option. A Kafka destination only accepts the empty-string option. backfillBatchSize and backfillDefaults set the backfill speed and are saved on the pipeline's source reader before the backfill starts, so later backfills use them too; a shared source reader rejects them.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -19928,7 +21327,7 @@ type ClientWithResponsesInterface interface {
 
 	// PipelineBackfillTablesWithResponse Backfill pipeline tables
 	//
-	// Triggers a backfill for the given tables in the pipeline and redeploys it. beforeBackfill sets what happens to the destination table first: the empty string keeps its rows, truncate_table empties it, drop_table drops it, and swap_table rebuilds the table on the side and swaps it in once the backfill finishes. swap_table must be enabled for the company, works only on Snowflake and Databricks destinations, and can't be used for history tables. keepOldTable, with swap_table only, keeps the old rows in a separate table until the next swap_table backfill of that table. backfillFromSchemas and backfillFromDatabases narrow a regular-table backfill and need the empty-string option. A Kafka destination only accepts the empty-string option. backfillBatchSize and backfillDefaults set the backfill speed and are saved on the pipeline's source reader before the backfill starts, so later backfills use them too; a shared source reader rejects them.
+	// Triggers a backfill for the given tables in the pipeline and redeploys it. beforeBackfill sets what happens to the destination table first: the empty string keeps its rows, truncate_table empties it, drop_table drops it, and swap_table rebuilds the table on the side and swaps it in once the backfill finishes. swap_table must be enabled for the company, works only on Snowflake and Databricks destinations, and can't be used for history tables. keepOldTable, with swap_table only, keeps the old rows in a separate table until the next swap_table backfill of that table. backfillFromSchemas narrows a regular-table or history-table backfill, backfillFromDatabases a regular-table backfill, and both need the empty-string option. A Kafka destination only accepts the empty-string option. backfillBatchSize and backfillDefaults set the backfill speed and are saved on the pipeline's source reader before the backfill starts, so later backfills use them too; a shared source reader rejects them.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -21522,6 +22921,47 @@ func (r ConnectorFetchTablesResponse) ContentType() string {
 	return ""
 }
 
+type DataCatalogPiiColumnsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *RouterDataCatalogPIIColumnsResponse
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r DataCatalogPiiColumnsResponse) GetJSON200() *RouterDataCatalogPIIColumnsResponse {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r DataCatalogPiiColumnsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DataCatalogPiiColumnsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DataCatalogPiiColumnsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DataCatalogPiiColumnsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type DataCatalogSearchResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -21557,6 +22997,170 @@ func (r DataCatalogSearchResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r DataCatalogSearchResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type DataCatalogTableSearchResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *RouterDataCatalogTableSearchResponse
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r DataCatalogTableSearchResponse) GetJSON200() *RouterDataCatalogTableSearchResponse {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r DataCatalogTableSearchResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DataCatalogTableSearchResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DataCatalogTableSearchResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DataCatalogTableSearchResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type DataCatalogTableContextResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *RouterDataCatalogTableContextResponse
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r DataCatalogTableContextResponse) GetJSON200() *RouterDataCatalogTableContextResponse {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r DataCatalogTableContextResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DataCatalogTableContextResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DataCatalogTableContextResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DataCatalogTableContextResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type DataCatalogTableImpactResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *RouterDataCatalogTableImpactResponse
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r DataCatalogTableImpactResponse) GetJSON200() *RouterDataCatalogTableImpactResponse {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r DataCatalogTableImpactResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DataCatalogTableImpactResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DataCatalogTableImpactResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DataCatalogTableImpactResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type DataCatalogTableSchemaHistoryResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *RouterDataCatalogTableSchemaHistoryResponse
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r DataCatalogTableSchemaHistoryResponse) GetJSON200() *RouterDataCatalogTableSchemaHistoryResponse {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r DataCatalogTableSchemaHistoryResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DataCatalogTableSchemaHistoryResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DataCatalogTableSchemaHistoryResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DataCatalogTableSchemaHistoryResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -26254,6 +27858,21 @@ func (c *ClientWithResponses) ConnectorFetchTablesWithResponse(ctx context.Conte
 	return ParseConnectorFetchTablesResponse(rsp)
 }
 
+// DataCatalogPiiColumnsWithResponse List columns that look like personal data
+//
+// Returns the columns in the company's last catalog sync that a rule flagged as personal data, most queried first, with how each is stored. A company without a synced catalog gets available false and a message, not an error.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /data-catalog/pii-columns (the `DataCatalogPiiColumns` operationId).
+func (c *ClientWithResponses) DataCatalogPiiColumnsWithResponse(ctx context.Context, params *DataCatalogPiiColumnsParams, reqEditors ...RequestEditorFn) (*DataCatalogPiiColumnsResponse, error) {
+	rsp, err := c.DataCatalogPiiColumns(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDataCatalogPiiColumnsResponse(rsp)
+}
+
 // DataCatalogSearchWithBodyWithResponse Search the data catalog
 //
 // Searches across the company's data catalog using full-text search.
@@ -26282,6 +27901,66 @@ func (c *ClientWithResponses) DataCatalogSearchWithResponse(ctx context.Context,
 		return nil, err
 	}
 	return ParseDataCatalogSearchResponse(rsp)
+}
+
+// DataCatalogTableSearchWithResponse Search the data catalog's tables
+//
+// Returns the tables in the company's last catalog sync that match every word of the query, best match first, with what people wrote about them in Artie. A company without a synced catalog gets available false and a message, not an error.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /data-catalog/tables (the `DataCatalogTableSearch` operationId).
+func (c *ClientWithResponses) DataCatalogTableSearchWithResponse(ctx context.Context, params *DataCatalogTableSearchParams, reqEditors ...RequestEditorFn) (*DataCatalogTableSearchResponse, error) {
+	rsp, err := c.DataCatalogTableSearch(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDataCatalogTableSearchResponse(rsp)
+}
+
+// DataCatalogTableContextWithResponse Get a table's context from the data catalog
+//
+// Returns a table's columns, descriptions, owner, certification, top queries and often-joined tables from the company's last catalog sync. Returns 404 when the catalog has no such table, and 409 when a sync replaced the catalog while it was read, which a retry fixes. A company without a synced catalog gets available false and a message, not an error.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /data-catalog/tables/context (the `DataCatalogTableContext` operationId).
+func (c *ClientWithResponses) DataCatalogTableContextWithResponse(ctx context.Context, params *DataCatalogTableContextParams, reqEditors ...RequestEditorFn) (*DataCatalogTableContextResponse, error) {
+	rsp, err := c.DataCatalogTableContext(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDataCatalogTableContextResponse(rsp)
+}
+
+// DataCatalogTableImpactWithResponse Get what a table change can break
+//
+// Returns the tables downstream of a table in the company's last catalog sync, nearest first, with their owners. Returns 404 when the catalog has no such table. A company without a synced catalog gets available false and a message, not an error.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /data-catalog/tables/impact (the `DataCatalogTableImpact` operationId).
+func (c *ClientWithResponses) DataCatalogTableImpactWithResponse(ctx context.Context, params *DataCatalogTableImpactParams, reqEditors ...RequestEditorFn) (*DataCatalogTableImpactResponse, error) {
+	rsp, err := c.DataCatalogTableImpact(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDataCatalogTableImpactResponse(rsp)
+}
+
+// DataCatalogTableSchemaHistoryWithResponse Get a table's schema history
+//
+// Returns a table's column changes from the company's catalog syncs, newest first. Returns 404 when the catalog has no such table, and 409 when a sync replaced the catalog while it was read, which a retry fixes. A company without a synced catalog gets available false and a message, not an error.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /data-catalog/tables/schema-history (the `DataCatalogTableSchemaHistory` operationId).
+func (c *ClientWithResponses) DataCatalogTableSchemaHistoryWithResponse(ctx context.Context, params *DataCatalogTableSchemaHistoryParams, reqEditors ...RequestEditorFn) (*DataCatalogTableSchemaHistoryResponse, error) {
+	rsp, err := c.DataCatalogTableSchemaHistory(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDataCatalogTableSchemaHistoryResponse(rsp)
 }
 
 // EncryptionKeyListWithResponse List encryption keys
@@ -27756,7 +29435,7 @@ func (c *ClientWithResponses) PipelineTriggerAutomaticSchemaChangesWithResponse(
 
 // PipelineBackfillTablesWithBodyWithResponse Backfill pipeline tables
 //
-// Triggers a backfill for the given tables in the pipeline and redeploys it. beforeBackfill sets what happens to the destination table first: the empty string keeps its rows, truncate_table empties it, drop_table drops it, and swap_table rebuilds the table on the side and swaps it in once the backfill finishes. swap_table must be enabled for the company, works only on Snowflake and Databricks destinations, and can't be used for history tables. keepOldTable, with swap_table only, keeps the old rows in a separate table until the next swap_table backfill of that table. backfillFromSchemas and backfillFromDatabases narrow a regular-table backfill and need the empty-string option. A Kafka destination only accepts the empty-string option. backfillBatchSize and backfillDefaults set the backfill speed and are saved on the pipeline's source reader before the backfill starts, so later backfills use them too; a shared source reader rejects them.
+// Triggers a backfill for the given tables in the pipeline and redeploys it. beforeBackfill sets what happens to the destination table first: the empty string keeps its rows, truncate_table empties it, drop_table drops it, and swap_table rebuilds the table on the side and swaps it in once the backfill finishes. swap_table must be enabled for the company, works only on Snowflake and Databricks destinations, and can't be used for history tables. keepOldTable, with swap_table only, keeps the old rows in a separate table until the next swap_table backfill of that table. backfillFromSchemas narrows a regular-table or history-table backfill, backfillFromDatabases a regular-table backfill, and both need the empty-string option. A Kafka destination only accepts the empty-string option. backfillBatchSize and backfillDefaults set the backfill speed and are saved on the pipeline's source reader before the backfill starts, so later backfills use them too; a shared source reader rejects them.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -27771,7 +29450,7 @@ func (c *ClientWithResponses) PipelineBackfillTablesWithBodyWithResponse(ctx con
 
 // PipelineBackfillTablesWithResponse Backfill pipeline tables
 //
-// Triggers a backfill for the given tables in the pipeline and redeploys it. beforeBackfill sets what happens to the destination table first: the empty string keeps its rows, truncate_table empties it, drop_table drops it, and swap_table rebuilds the table on the side and swaps it in once the backfill finishes. swap_table must be enabled for the company, works only on Snowflake and Databricks destinations, and can't be used for history tables. keepOldTable, with swap_table only, keeps the old rows in a separate table until the next swap_table backfill of that table. backfillFromSchemas and backfillFromDatabases narrow a regular-table backfill and need the empty-string option. A Kafka destination only accepts the empty-string option. backfillBatchSize and backfillDefaults set the backfill speed and are saved on the pipeline's source reader before the backfill starts, so later backfills use them too; a shared source reader rejects them.
+// Triggers a backfill for the given tables in the pipeline and redeploys it. beforeBackfill sets what happens to the destination table first: the empty string keeps its rows, truncate_table empties it, drop_table drops it, and swap_table rebuilds the table on the side and swaps it in once the backfill finishes. swap_table must be enabled for the company, works only on Snowflake and Databricks destinations, and can't be used for history tables. keepOldTable, with swap_table only, keeps the old rows in a separate table until the next swap_table backfill of that table. backfillFromSchemas narrows a regular-table or history-table backfill, backfillFromDatabases a regular-table backfill, and both need the empty-string option. A Kafka destination only accepts the empty-string option. backfillBatchSize and backfillDefaults set the backfill speed and are saved on the pipeline's source reader before the backfill starts, so later backfills use them too; a shared source reader rejects them.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -29307,6 +30986,38 @@ func ParseConnectorFetchTablesResponse(rsp *http.Response) (*ConnectorFetchTable
 	return response, nil
 }
 
+// ParseDataCatalogPiiColumnsResponse parses an HTTP response from a DataCatalogPiiColumnsWithResponse call
+func ParseDataCatalogPiiColumnsResponse(rsp *http.Response) (*DataCatalogPiiColumnsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DataCatalogPiiColumnsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest RouterDataCatalogPIIColumnsResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 500:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
 // ParseDataCatalogSearchResponse parses an HTTP response from a DataCatalogSearchWithResponse call
 func ParseDataCatalogSearchResponse(rsp *http.Response) (*DataCatalogSearchResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -29329,6 +31040,149 @@ func ParseDataCatalogSearchResponse(rsp *http.Response) (*DataCatalogSearchRespo
 		response.JSON200 = &dest
 
 	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 500:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseDataCatalogTableSearchResponse parses an HTTP response from a DataCatalogTableSearchWithResponse call
+func ParseDataCatalogTableSearchResponse(rsp *http.Response) (*DataCatalogTableSearchResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DataCatalogTableSearchResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest RouterDataCatalogTableSearchResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 500:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseDataCatalogTableContextResponse parses an HTTP response from a DataCatalogTableContextWithResponse call
+func ParseDataCatalogTableContextResponse(rsp *http.Response) (*DataCatalogTableContextResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DataCatalogTableContextResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest RouterDataCatalogTableContextResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 500:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseDataCatalogTableImpactResponse parses an HTTP response from a DataCatalogTableImpactWithResponse call
+func ParseDataCatalogTableImpactResponse(rsp *http.Response) (*DataCatalogTableImpactResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DataCatalogTableImpactResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest RouterDataCatalogTableImpactResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	case rsp.StatusCode == 500:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseDataCatalogTableSchemaHistoryResponse parses an HTTP response from a DataCatalogTableSchemaHistoryWithResponse call
+func ParseDataCatalogTableSchemaHistoryResponse(rsp *http.Response) (*DataCatalogTableSchemaHistoryResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DataCatalogTableSchemaHistoryResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest RouterDataCatalogTableSchemaHistoryResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
 		break // No content-type
 
 	case rsp.StatusCode == 500:
