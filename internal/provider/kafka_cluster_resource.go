@@ -83,7 +83,7 @@ func (r *KafkaClusterResource) Schema(ctx context.Context, req resource.SchemaRe
 			"region":        schema.StringAttribute{Required: true, PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()}, MarkdownDescription: "The AWS region to run the cluster in (e.g. `us-east-1`). Changing this forces a new cluster."},
 			"instance_type": schema.StringAttribute{Required: true, Validators: []validator.String{stringvalidator.OneOf(kafkaInstanceTypes...)}, MarkdownDescription: "The EC2 instance type for every broker. Changing it restarts the brokers one at a time onto the new machines."},
 			"brokers":       schema.Int64Attribute{Required: true, Validators: []validator.Int64{int64validator.AtLeast(3)}, MarkdownDescription: "The number of brokers, at least 3. Brokers can only be added. Existing partitions stay on the brokers they're on; new topics use every broker."},
-			"storage_gib":   schema.Int64Attribute{Required: true, Validators: []validator.Int64{int64validator.Any(int64validator.OneOf(20, 50, 80), int64validator.Between(100, 1024))}, MarkdownDescription: "Disk per broker in GiB: 20, 50 or 80, or any size from 100 to 1024 (1 TiB). Storage can only grow, to 50 GiB or more, at most 3 times in 24 hours. Storage autoscaling can grow the disks past this size without a diff; `current_storage_gib` has the size they have."},
+			"storage_gib":   schema.Int64Attribute{Required: true, Validators: []validator.Int64{int64validator.AtLeast(20)}, MarkdownDescription: "Disk per broker in GiB, at least 20. A size that creates a cluster or grows its disks must be 20, 50 or 80, or any size from 100 to 1024 (1 TiB), which Artie checks at apply; other sizes are for disks storage autoscaling already grew, for example after an import. Storage can only grow, to 50 GiB or more, at most 3 times in 24 hours. Storage autoscaling can grow the disks past this size without a diff; `current_storage_gib` has the size they have, and a `storage_gib` up to that size, including a lower one, doesn't change the disks."},
 			"allowed_cidrs": schema.ListAttribute{ElementType: types.StringType, Optional: true, Computed: true, Default: listdefault.StaticValue(types.ListValueMust(types.StringType, []attr.Value{})), MarkdownDescription: "Client IPv4 ranges allowed to reach the cluster. Empty (the default) allows any IP; clients still need the password."},
 			"retention_ms": schema.Int64Attribute{
 				Optional:            true,
@@ -258,10 +258,16 @@ func (r *KafkaClusterResource) ModifyPlan(ctx context.Context, req resource.Modi
 	if !plannedRegion.Equal(priorRegion) {
 		return // a new region replaces the cluster, and a new cluster can start at any size
 	}
+	var currentStorageGiB types.Int64
+	resp.Diagnostics.Append(req.State.GetAttribute(ctx, path.Root("current_storage_gib"), &currentStorageGiB)...)
 	for _, attr := range []string{"brokers", "storage_gib"} {
 		var planned, prior types.Int64
 		resp.Diagnostics.Append(req.Plan.GetAttribute(ctx, path.Root(attr), &planned)...)
 		resp.Diagnostics.Append(req.State.GetAttribute(ctx, path.Root(attr), &prior)...)
+		// A storage_gib up to the size the brokers have isn't sent, so lowering it shrinks nothing.
+		if attr == "storage_gib" && tfmodels.IsKnown(currentStorageGiB) && planned.ValueInt64() <= currentStorageGiB.ValueInt64() {
+			continue
+		}
 		if shrinks(prior, planned) {
 			resp.Diagnostics.AddAttributeError(path.Root(attr), "Kafka cluster can't shrink",
 				fmt.Sprintf("`%s` can only grow (from %d to %d was planned).", attr, prior.ValueInt64(), planned.ValueInt64()))

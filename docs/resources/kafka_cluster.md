@@ -40,7 +40,7 @@ resource "artie_kafka_cluster" "example" {
 - `instance_type` (String) The EC2 instance type for every broker. Changing it restarts the brokers one at a time onto the new machines.
 - `name` (String) The cluster's name, as shown in the Artie UI. 3 to 100 characters. Renaming doesn't change the bootstrap address.
 - `region` (String) The AWS region to run the cluster in (e.g. `us-east-1`). Changing this forces a new cluster.
-- `storage_gib` (Number) Disk per broker in GiB: 20, 50 or 80, or any size from 100 to 1024 (1 TiB). Storage can only grow, to 50 GiB or more, at most 3 times in 24 hours. Storage autoscaling can grow the disks past this size without a diff; `current_storage_gib` has the size they have.
+- `storage_gib` (Number) Disk per broker in GiB, at least 20. A size that creates a cluster or grows its disks must be 20, 50 or 80, or any size from 100 to 1024 (1 TiB), which Artie checks at apply; other sizes are for disks storage autoscaling already grew, for example after an import. Storage can only grow, to 50 GiB or more, at most 3 times in 24 hours. Storage autoscaling can grow the disks past this size without a diff; `current_storage_gib` has the size they have, and a `storage_gib` up to that size, including a lower one, doesn't change the disks.
 
 ### Optional
 
