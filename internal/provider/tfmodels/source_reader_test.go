@@ -118,3 +118,23 @@ func TestSourceReaderArchiveConnectorRoundTrip(t *testing.T) {
 	assert.False(t, diags.HasError())
 	assert.Equal(t, "", fromAPI.ArchiveConnectorUUID.ValueString())
 }
+
+func TestSourceReaderOracleSnapshotServiceNameRoundTrip(t *testing.T) {
+	model := SourceReader{
+		UUID:                      types.StringValue(uuid.NewString()),
+		ConnectorUUID:             types.StringValue(uuid.NewString()),
+		OracleSnapshotServiceName: types.StringValue("ORCL_STBY"),
+	}
+
+	payload, diags := model.ToAPIModel(t.Context())
+	assert.False(t, diags.HasError())
+	assert.Equal(t, "ORCL_STBY", *payload.Settings.SnapshotServiceName)
+
+	fromAPI, diags := SourceReaderFromAPIModel(t.Context(), openapi.PayloadsSourceReader{
+		Uuid:          payload.Uuid,
+		ConnectorUUID: payload.ConnectorUUID,
+		Settings:      payload.Settings,
+	})
+	assert.False(t, diags.HasError())
+	assert.Equal(t, "ORCL_STBY", fromAPI.OracleSnapshotServiceName.ValueString())
+}
