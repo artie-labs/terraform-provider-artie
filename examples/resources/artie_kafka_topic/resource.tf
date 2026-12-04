@@ -1,4 +1,5 @@
 resource "artie_kafka_topic" "example" {
+  provider           = artie.workspace
   cluster_uuid       = artie_kafka_cluster.example.uuid
   topic              = "orders"
   partition_count    = 6

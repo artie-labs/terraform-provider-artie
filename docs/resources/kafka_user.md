@@ -4,21 +4,26 @@ page_title: "artie_kafka_user Resource - terraform-provider-artie"
 subcategory: ""
 description: |-
   Artie Managed Kafka user resource. This represents a SASL/SCRAM-SHA-512 login for a Managed Kafka cluster; Artie generates its password. Users can't be changed, so changing any argument forces a new user (and a new password).
+  Kafka clusters belong to the whole company, so this resource needs an API key with access to All environments: either full access, or the kafka_users:read, kafka_users:write and kafka_users:delete scopes (kafka_admin_users:read, kafka_admin_users:write and kafka_admin_users:delete when access_profile is admin). An environment-bound key gets a 403. If your main key is bound to one environment, manage Kafka through a second provider block with an alias.
 ---
 
 # artie_kafka_user (Resource)
 
 Artie Managed Kafka user resource. This represents a SASL/SCRAM-SHA-512 login for a Managed Kafka cluster; Artie generates its password. Users can't be changed, so changing any argument forces a new user (and a new password).
 
+Kafka clusters belong to the whole company, so this resource needs an API key with access to **All environments**: either full access, or the `kafka_users:read`, `kafka_users:write` and `kafka_users:delete` scopes (`kafka_admin_users:read`, `kafka_admin_users:write` and `kafka_admin_users:delete` when `access_profile` is `admin`). An environment-bound key gets a 403. If your main key is bound to one environment, manage Kafka through a second `provider` block with an `alias`.
+
 ## Example Usage
 
 ```terraform
 resource "artie_kafka_user" "consumer" {
+  provider     = artie.workspace
   cluster_uuid = artie_kafka_cluster.example.uuid
   username     = "my-app"
 }
 
 resource "artie_kafka_user" "admin" {
+  provider       = artie.workspace
   cluster_uuid   = artie_kafka_cluster.example.uuid
   username       = "ops-admin"
   access_profile = "admin"

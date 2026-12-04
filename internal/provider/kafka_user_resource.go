@@ -50,7 +50,7 @@ func (r *KafkaUserResource) Metadata(ctx context.Context, req resource.MetadataR
 
 func (r *KafkaUserResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "Artie Managed Kafka user resource. This represents a SASL/SCRAM-SHA-512 login for a Managed Kafka cluster; Artie generates its password. Users can't be changed, so changing any argument forces a new user (and a new password).",
+		MarkdownDescription: "Artie Managed Kafka user resource. This represents a SASL/SCRAM-SHA-512 login for a Managed Kafka cluster; Artie generates its password. Users can't be changed, so changing any argument forces a new user (and a new password).\n\nKafka clusters belong to the whole company, so this resource needs an API key with access to **All environments**: either full access, or the `kafka_users:read`, `kafka_users:write` and `kafka_users:delete` scopes (`kafka_admin_users:read`, `kafka_admin_users:write` and `kafka_admin_users:delete` when `access_profile` is `admin`). An environment-bound key gets a 403. If your main key is bound to one environment, manage Kafka through a second `provider` block with an `alias`.",
 		Attributes: map[string]schema.Attribute{
 			"uuid":         schema.StringAttribute{Computed: true, PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()}, MarkdownDescription: "The unique identifier for this Kafka user."},
 			"cluster_uuid": schema.StringAttribute{Required: true, PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()}, MarkdownDescription: "The UUID of the Managed Kafka cluster the user logs in to. Changing this forces a new user."},
