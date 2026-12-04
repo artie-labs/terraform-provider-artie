@@ -81,12 +81,13 @@ func TestKafkaClusterModifyPlan(t *testing.T) {
 	ctx := t.Context()
 	schemaResp := &resource.SchemaResponse{}
 	(&KafkaClusterResource{}).Schema(ctx, resource.SchemaRequest{}, schemaResp)
-	modifyPlan := func(priorRegion, plannedRegion string, priorSize, plannedSize int64) diag.Diagnostics {
+	modifyPlan := func(priorRegion, plannedRegion string, priorSize, plannedSize int64, currentStorageGiB *int64) diag.Diagnostics {
 		state := tfsdk.State{Schema: schemaResp.Schema, Raw: tftypes.NewValue(schemaResp.Schema.Type().TerraformType(ctx), nil)}
 		plan := tfsdk.Plan{Schema: schemaResp.Schema, Raw: tftypes.NewValue(schemaResp.Schema.Type().TerraformType(ctx), nil)}
 		var diags diag.Diagnostics
 		diags.Append(state.SetAttribute(ctx, path.Root("region"), priorRegion)...)
 		diags.Append(plan.SetAttribute(ctx, path.Root("region"), plannedRegion)...)
+		diags.Append(state.SetAttribute(ctx, path.Root("current_storage_gib"), currentStorageGiB)...)
 		for _, attr := range []string{"brokers", "storage_gib"} {
 			diags.Append(state.SetAttribute(ctx, path.Root(attr), priorSize)...)
 			diags.Append(plan.SetAttribute(ctx, path.Root(attr), plannedSize)...)
@@ -97,15 +98,19 @@ func TestKafkaClusterModifyPlan(t *testing.T) {
 		return resp.Diagnostics
 	}
 
-	shrinkDiags := modifyPlan("us-east-1", "us-east-1", 80, 50)
+	shrinkDiags := modifyPlan("us-east-1", "us-east-1", 80, 50, nil)
 	if assert.Len(t, shrinkDiags, 2) {
 		for _, d := range shrinkDiags {
 			assert.Equal(t, "Kafka cluster can't shrink", d.Summary())
 		}
 	}
-	assert.Empty(t, modifyPlan("us-east-1", "us-east-1", 50, 80))
+	assert.Empty(t, modifyPlan("us-east-1", "us-east-1", 50, 80, nil))
 	// A new region replaces the cluster, so it can start smaller.
-	assert.Empty(t, modifyPlan("us-east-1", "us-west-2", 80, 50))
+	assert.Empty(t, modifyPlan("us-east-1", "us-west-2", 80, 50, nil))
+	// Autoscaling grew the disks to 150 GiB, so lowering storage_gib from 120 to 100 isn't sent; only brokers shrink.
+	if grownDiags := modifyPlan("us-east-1", "us-east-1", 120, 100, new(int64(150))); assert.Len(t, grownDiags, 1) {
+		assert.Contains(t, grownDiags[0].Detail(), "`brokers`")
+	}
 }
 
 func TestRetentionChangeConflict(t *testing.T) {

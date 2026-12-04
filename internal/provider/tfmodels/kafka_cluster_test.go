@@ -231,6 +231,11 @@ func TestKafkaClusterToAPIUpdateRequest(t *testing.T) {
 		assert.Nil(t, req.StorageGiB)
 		assert.False(t, AppliesToBrokers(req))
 
+		plan.StorageGiB = types.Int64Value(150)
+		req, diags = plan.ToAPIUpdateRequest(t.Context(), grown)
+		assert.False(t, diags.HasError())
+		assert.Nil(t, req.StorageGiB)
+
 		plan.StorageGiB = types.Int64Value(200)
 		req, diags = plan.ToAPIUpdateRequest(t.Context(), grown)
 		assert.False(t, diags.HasError())
@@ -244,8 +249,10 @@ func TestKafkaClusterToAPIUpdateRequest(t *testing.T) {
 		assert.False(t, diags.HasError())
 		req, diags := state.ToAPIUpdateRequest(t.Context(), limited)
 		assert.False(t, diags.HasError())
-		assert.True(t, req.StorageAutoscale.Enabled)
-		assert.Nil(t, req.StorageAutoscale.MaxGiB)
+		if assert.NotNil(t, req.StorageAutoscale) {
+			assert.True(t, req.StorageAutoscale.Enabled)
+			assert.Nil(t, req.StorageAutoscale.MaxGiB)
+		}
 	}
 }
 
