@@ -63,6 +63,24 @@ func TestPlannedPartitionBy(t *testing.T) {
 	}
 }
 
+func TestStatusAfterUpdate(t *testing.T) {
+	{
+		status, ok := statusAfterUpdate(types.StringValue("paused"))
+		assert.True(t, ok)
+		assert.Equal(t, openapi.EnumsPipelineStatusPaused, status)
+	}
+	{
+		status, ok := statusAfterUpdate(types.StringValue("transfer paused"))
+		assert.True(t, ok)
+		assert.Equal(t, openapi.EnumsPipelineStatusTransferPaused, status)
+	}
+	{
+		// Left out: the pipeline is started instead.
+		_, ok := statusAfterUpdate(types.StringNull())
+		assert.False(t, ok)
+	}
+}
+
 func TestPipelineSchemaMatchesModel_CursorColumn(t *testing.T) {
 	ctx := t.Context()
 	schemaResp := &resource.SchemaResponse{}
