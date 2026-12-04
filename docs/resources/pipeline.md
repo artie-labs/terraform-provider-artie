@@ -123,10 +123,10 @@ Optional:
 - `alias` (String) An optional alias for the table. If set, this will be the name of the destination table.
 - `backfill_history_table` (Boolean) If set to true, Artie will backfill the history table with existing data. This is only applicable if `enable_history_mode` is set to true.
 - `columns_to_compress` (List of String) An optional list of columns to compress using transparent GZIP compression. This can help reduce Kafka payload sizes for columns with large values.
-- `columns_to_encrypt` (List of String) An optional list of columns to encrypt during replication. Requires `encryption_key_uuid` to be set on the pipeline.
-- `columns_to_exclude` (List of String) An optional list of columns to exclude from syncing to the destination.
-- `columns_to_hash` (List of String) An optional list of columns to hash in the destination. Values for these columns will be obscured with a one-way hash.
-- `columns_to_include` (List of String) An optional list of columns to include in replication. If not provided, all columns will be replicated. A pipeline can only have one of `columns_to_include` or `columns_to_exclude` set in any of its tables.
+- `columns_to_encrypt` (Set of String) An optional set of columns to encrypt during replication. Requires `encryption_key_uuid` to be set on the pipeline.
+- `columns_to_exclude` (Set of String) An optional set of columns to exclude from syncing to the destination.
+- `columns_to_hash` (Set of String) An optional set of columns to hash in the destination. Values for these columns will be obscured with a one-way hash.
+- `columns_to_include` (Set of String) An optional set of columns to include in replication. If not provided, all columns will be replicated. A table cannot set both `columns_to_include` and `columns_to_exclude`.
 - `ctid_backfill` (Boolean) If set to true, enables CTID backfill for this table. This is only applicable if the source type is `postgres`.
 - `ctid_chunk_size` (Number) The chunk size to use for CTID backfill. This should be between 100,000 and 1,000,000. This is only applicable if the source type is `postgres` and `ctid_backfill` is set to true.
 - `ctid_max_parallelism` (Number) The maximum parallelism for CTID backfill. This should be between 5 and 20. This is only applicable if the source type is `postgres` and `ctid_backfill` is set to true.

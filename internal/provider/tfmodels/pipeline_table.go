@@ -109,12 +109,12 @@ type Table struct {
 
 	// Advanced table settings
 	Alias                types.String `tfsdk:"alias"`
-	ExcludeColumns       types.List   `tfsdk:"columns_to_exclude"`
-	IncludeColumns       types.List   `tfsdk:"columns_to_include"`
+	ExcludeColumns       types.Set    `tfsdk:"columns_to_exclude"`
+	IncludeColumns       types.Set    `tfsdk:"columns_to_include"`
 	PrimaryKeysOverride  types.List   `tfsdk:"primary_keys_override"`
-	ColumnsToHash        types.List   `tfsdk:"columns_to_hash"`
+	ColumnsToHash        types.Set    `tfsdk:"columns_to_hash"`
 	ColumnsToCompress    types.List   `tfsdk:"columns_to_compress"`
-	ColumnsToEncrypt     types.List   `tfsdk:"columns_to_encrypt"`
+	ColumnsToEncrypt     types.Set    `tfsdk:"columns_to_encrypt"`
 	EncryptJSONBColumns  types.Bool   `tfsdk:"encrypt_jsonb_columns"`
 	SkipDeletes          types.Bool   `tfsdk:"skip_deletes"`
 	UnifyAcrossSchemas   types.Bool   `tfsdk:"unify_across_schemas"`
@@ -141,12 +141,12 @@ var TableAttrTypes = map[string]attr.Type{
 	"enable_history_mode":    types.BoolType,
 	"disable_replication":    types.BoolType,
 	"alias":                  types.StringType,
-	"columns_to_exclude":     types.ListType{ElemType: types.StringType},
-	"columns_to_include":     types.ListType{ElemType: types.StringType},
+	"columns_to_exclude":     types.SetType{ElemType: types.StringType},
+	"columns_to_include":     types.SetType{ElemType: types.StringType},
 	"primary_keys_override":  types.ListType{ElemType: types.StringType},
-	"columns_to_hash":        types.ListType{ElemType: types.StringType},
+	"columns_to_hash":        types.SetType{ElemType: types.StringType},
 	"columns_to_compress":    types.ListType{ElemType: types.StringType},
-	"columns_to_encrypt":     types.ListType{ElemType: types.StringType},
+	"columns_to_encrypt":     types.SetType{ElemType: types.StringType},
 	"encrypt_jsonb_columns":  types.BoolType,
 	"skip_deletes":           types.BoolType,
 	"unify_across_schemas":   types.BoolType,
@@ -173,22 +173,22 @@ func (t Table) ToAPIModel(ctx context.Context) (openapi.PayloadsTablePayload, di
 		tableUUID, diags = parseUUID(t.UUID)
 	}
 
-	colsToExclude, excludeDiags := parseOptionalList[string](ctx, t.ExcludeColumns)
+	colsToExclude, excludeDiags := parseOptionalSet[string](ctx, t.ExcludeColumns)
 	diags.Append(excludeDiags...)
 
-	colsToInclude, includeDiags := parseOptionalList[string](ctx, t.IncludeColumns)
+	colsToInclude, includeDiags := parseOptionalSet[string](ctx, t.IncludeColumns)
 	diags.Append(includeDiags...)
 
 	primaryKeysOverride, primaryKeysOverrideDiags := parseOptionalList[string](ctx, t.PrimaryKeysOverride)
 	diags.Append(primaryKeysOverrideDiags...)
 
-	colsToHash, hashDiags := parseOptionalList[string](ctx, t.ColumnsToHash)
+	colsToHash, hashDiags := parseOptionalSet[string](ctx, t.ColumnsToHash)
 	diags.Append(hashDiags...)
 
 	colsToCompress, compressDiags := parseOptionalList[string](ctx, t.ColumnsToCompress)
 	diags.Append(compressDiags...)
 
-	colsToEncrypt, encryptDiags := parseOptionalList[string](ctx, t.ColumnsToEncrypt)
+	colsToEncrypt, encryptDiags := parseOptionalSet[string](ctx, t.ColumnsToEncrypt)
 	diags.Append(encryptDiags...)
 
 	mergePredicates, mergePredDiags := parseOptionalList[MergePredicate](ctx, t.MergePredicates)
@@ -276,22 +276,22 @@ func TablesFromAPIModel(ctx context.Context, apiModelTables []openapi.PayloadsTa
 			tableKey = fmt.Sprintf("%s.%s", schema, name)
 		}
 
-		colsToExclude, excludeDiags := optionalStringListToListValue(ctx, settings.ExcludeColumns)
+		colsToExclude, excludeDiags := optionalStringListToSetValue(ctx, settings.ExcludeColumns)
 		diags.Append(excludeDiags...)
 
-		colsToInclude, includeDiags := optionalStringListToListValue(ctx, settings.IncludeColumns)
+		colsToInclude, includeDiags := optionalStringListToSetValue(ctx, settings.IncludeColumns)
 		diags.Append(includeDiags...)
 
 		primaryKeysOverride, primaryKeysOverrideDiags := optionalStringListToListValue(ctx, settings.PrimaryKeysOverride)
 		diags.Append(primaryKeysOverrideDiags...)
 
-		colsToHash, hashDiags := optionalStringListToListValue(ctx, settings.ColumnsToHash)
+		colsToHash, hashDiags := optionalStringListToSetValue(ctx, settings.ColumnsToHash)
 		diags.Append(hashDiags...)
 
 		colsToCompress, compressDiags := optionalStringListToListValue(ctx, settings.ColumnsToCompress)
 		diags.Append(compressDiags...)
 
-		colsToEncrypt, encryptDiags := optionalStringListToListValue(ctx, settings.ColumnsToEncrypt)
+		colsToEncrypt, encryptDiags := optionalStringListToSetValue(ctx, settings.ColumnsToEncrypt)
 		diags.Append(encryptDiags...)
 
 		mergePredicates, mergePredDiags := MergePredicatesFromAPIModel(ctx, settings.MergePredicates)
