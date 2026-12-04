@@ -108,62 +108,64 @@ type Table struct {
 	DisableReplication types.Bool   `tfsdk:"disable_replication"`
 
 	// Advanced table settings
-	Alias                types.String `tfsdk:"alias"`
-	ExcludeColumns       types.List   `tfsdk:"columns_to_exclude"`
-	IncludeColumns       types.List   `tfsdk:"columns_to_include"`
-	PrimaryKeysOverride  types.List   `tfsdk:"primary_keys_override"`
-	ColumnsToHash        types.List   `tfsdk:"columns_to_hash"`
-	ColumnsToCompress    types.List   `tfsdk:"columns_to_compress"`
-	ColumnsToEncrypt     types.List   `tfsdk:"columns_to_encrypt"`
-	EncryptJSONBColumns  types.Bool   `tfsdk:"encrypt_jsonb_columns"`
-	SkipDeletes          types.Bool   `tfsdk:"skip_deletes"`
-	UnifyAcrossSchemas   types.Bool   `tfsdk:"unify_across_schemas"`
-	UnifyAcrossDatabases types.Bool   `tfsdk:"unify_across_databases"`
-	MergePredicates      types.List   `tfsdk:"merge_predicates"`
-	SoftPartitioning     types.Object `tfsdk:"soft_partitioning"`
-	BackfillHistoryTable types.Bool   `tfsdk:"backfill_history_table"`
-	CursorColumn         types.String `tfsdk:"cursor_column"`
-	CTIDBackfill         types.Bool   `tfsdk:"ctid_backfill"`
-	CTIDChunkSize        types.Int64  `tfsdk:"ctid_chunk_size"`
-	CTIDMaxParallelism   types.Int64  `tfsdk:"ctid_max_parallelism"`
-	RangeBackfill        types.Bool   `tfsdk:"range_backfill"`
-	RangeChunkSize       types.Int64  `tfsdk:"range_chunk_size"`
-	RangeMaxParallelism  types.Int64  `tfsdk:"range_max_parallelism"`
-	RangeBatchSize       types.Int64  `tfsdk:"range_batch_size"`
-	SkipBackfill         types.Bool   `tfsdk:"skip_backfill"`
-	SkipNoOpUpdates      types.Bool   `tfsdk:"skip_no_op_updates"`
+	Alias                    types.String `tfsdk:"alias"`
+	ExcludeColumns           types.List   `tfsdk:"columns_to_exclude"`
+	IncludeColumns           types.List   `tfsdk:"columns_to_include"`
+	PrimaryKeysOverride      types.List   `tfsdk:"primary_keys_override"`
+	ColumnsToHash            types.List   `tfsdk:"columns_to_hash"`
+	ColumnsToCompress        types.List   `tfsdk:"columns_to_compress"`
+	ColumnsToEncrypt         types.List   `tfsdk:"columns_to_encrypt"`
+	EncryptJSONBColumns      types.Bool   `tfsdk:"encrypt_jsonb_columns"`
+	SkipDeletes              types.Bool   `tfsdk:"skip_deletes"`
+	UnifyAcrossSchemas       types.Bool   `tfsdk:"unify_across_schemas"`
+	UnifyAcrossDatabases     types.Bool   `tfsdk:"unify_across_databases"`
+	MergePredicates          types.List   `tfsdk:"merge_predicates"`
+	SoftPartitioning         types.Object `tfsdk:"soft_partitioning"`
+	BackfillHistoryTable     types.Bool   `tfsdk:"backfill_history_table"`
+	CursorColumn             types.String `tfsdk:"cursor_column"`
+	CTIDBackfill             types.Bool   `tfsdk:"ctid_backfill"`
+	CTIDChunkSize            types.Int64  `tfsdk:"ctid_chunk_size"`
+	CTIDMaxParallelism       types.Int64  `tfsdk:"ctid_max_parallelism"`
+	RangeBackfill            types.Bool   `tfsdk:"range_backfill"`
+	RangeChunkSize           types.Int64  `tfsdk:"range_chunk_size"`
+	RangeMaxParallelism      types.Int64  `tfsdk:"range_max_parallelism"`
+	RangeBatchSize           types.Int64  `tfsdk:"range_batch_size"`
+	RangeOnSingleColumnIndex types.Bool   `tfsdk:"range_on_single_column_index"`
+	SkipBackfill             types.Bool   `tfsdk:"skip_backfill"`
+	SkipNoOpUpdates          types.Bool   `tfsdk:"skip_no_op_updates"`
 }
 
 var TableAttrTypes = map[string]attr.Type{
-	"uuid":                   types.StringType,
-	"name":                   types.StringType,
-	"schema":                 types.StringType,
-	"enable_history_mode":    types.BoolType,
-	"disable_replication":    types.BoolType,
-	"alias":                  types.StringType,
-	"columns_to_exclude":     types.ListType{ElemType: types.StringType},
-	"columns_to_include":     types.ListType{ElemType: types.StringType},
-	"primary_keys_override":  types.ListType{ElemType: types.StringType},
-	"columns_to_hash":        types.ListType{ElemType: types.StringType},
-	"columns_to_compress":    types.ListType{ElemType: types.StringType},
-	"columns_to_encrypt":     types.ListType{ElemType: types.StringType},
-	"encrypt_jsonb_columns":  types.BoolType,
-	"skip_deletes":           types.BoolType,
-	"unify_across_schemas":   types.BoolType,
-	"unify_across_databases": types.BoolType,
-	"merge_predicates":       types.ListType{ElemType: types.ObjectType{AttrTypes: MergePredicateAttrTypes}},
-	"soft_partitioning":      types.ObjectType{AttrTypes: SoftPartitioningAttrTypes},
-	"backfill_history_table": types.BoolType,
-	"cursor_column":          types.StringType,
-	"ctid_backfill":          types.BoolType,
-	"ctid_chunk_size":        types.Int64Type,
-	"ctid_max_parallelism":   types.Int64Type,
-	"range_backfill":         types.BoolType,
-	"range_chunk_size":       types.Int64Type,
-	"range_max_parallelism":  types.Int64Type,
-	"range_batch_size":       types.Int64Type,
-	"skip_backfill":          types.BoolType,
-	"skip_no_op_updates":     types.BoolType,
+	"uuid":                         types.StringType,
+	"name":                         types.StringType,
+	"schema":                       types.StringType,
+	"enable_history_mode":          types.BoolType,
+	"disable_replication":          types.BoolType,
+	"alias":                        types.StringType,
+	"columns_to_exclude":           types.ListType{ElemType: types.StringType},
+	"columns_to_include":           types.ListType{ElemType: types.StringType},
+	"primary_keys_override":        types.ListType{ElemType: types.StringType},
+	"columns_to_hash":              types.ListType{ElemType: types.StringType},
+	"columns_to_compress":          types.ListType{ElemType: types.StringType},
+	"columns_to_encrypt":           types.ListType{ElemType: types.StringType},
+	"encrypt_jsonb_columns":        types.BoolType,
+	"skip_deletes":                 types.BoolType,
+	"unify_across_schemas":         types.BoolType,
+	"unify_across_databases":       types.BoolType,
+	"merge_predicates":             types.ListType{ElemType: types.ObjectType{AttrTypes: MergePredicateAttrTypes}},
+	"soft_partitioning":            types.ObjectType{AttrTypes: SoftPartitioningAttrTypes},
+	"backfill_history_table":       types.BoolType,
+	"cursor_column":                types.StringType,
+	"ctid_backfill":                types.BoolType,
+	"ctid_chunk_size":              types.Int64Type,
+	"ctid_max_parallelism":         types.Int64Type,
+	"range_backfill":               types.BoolType,
+	"range_chunk_size":             types.Int64Type,
+	"range_max_parallelism":        types.Int64Type,
+	"range_batch_size":             types.Int64Type,
+	"range_on_single_column_index": types.BoolType,
+	"skip_backfill":                types.BoolType,
+	"skip_no_op_updates":           types.BoolType,
 }
 
 func (t Table) ToAPIModel(ctx context.Context) (openapi.PayloadsTablePayload, diag.Diagnostics) {
@@ -258,6 +260,7 @@ func (t Table) ToAPIModel(ctx context.Context) (openapi.PayloadsTablePayload, di
 			CursorColumn:               stringPointer(t.CursorColumn),
 			CtidSettings:               clientCTIDSettings,
 			RangeSettings:              clientRangeSettings,
+			RangeOnSingleColumnIndex:   boolPointer(t.RangeOnSingleColumnIndex),
 			SkipBackfill:               boolPointer(t.SkipBackfill),
 			SkipNoOpUpdates:            boolPointer(t.SkipNoOpUpdates),
 		},
@@ -337,23 +340,24 @@ func TablesFromAPIModel(ctx context.Context, apiModelTables []openapi.PayloadsTa
 			ColumnsToEncrypt:    colsToEncrypt,
 			// The API stores these "absent means off" toggles as nil when false; coalesce nil to
 			// false so an explicit `false` round-trips without a post-apply consistency error.
-			EncryptJSONBColumns:  boolPointerValueOrFalse(settings.EncryptJSONBColumns),
-			SkipDeletes:          boolPointerValueOrFalse(settings.SkipDelete),
-			UnifyAcrossSchemas:   boolPointerValueOrFalse(settings.UnifyAcrossSchemas),
-			UnifyAcrossDatabases: boolPointerValueOrFalse(settings.UnifyAcrossDatabases),
-			MergePredicates:      mergePredicates,
-			SoftPartitioning:     softPartitioning,
-			BackfillHistoryTable: boolPointerValueOrFalse(settings.ShouldBackfillHistoryTable),
-			CursorColumn:         types.StringValue(lib.RemovePtr(settings.CursorColumn)),
-			CTIDBackfill:         ctidBackfill,
-			CTIDChunkSize:        ctidChunkSize,
-			CTIDMaxParallelism:   ctidMaxParallelism,
-			RangeBackfill:        rangeBackfill,
-			RangeChunkSize:       rangeChunkSize,
-			RangeMaxParallelism:  rangeMaxParallelism,
-			RangeBatchSize:       rangeBatchSize,
-			SkipBackfill:         boolPointerValueOrFalse(settings.SkipBackfill),
-			SkipNoOpUpdates:      boolPointerValueOrFalse(settings.SkipNoOpUpdates),
+			EncryptJSONBColumns:      boolPointerValueOrFalse(settings.EncryptJSONBColumns),
+			SkipDeletes:              boolPointerValueOrFalse(settings.SkipDelete),
+			UnifyAcrossSchemas:       boolPointerValueOrFalse(settings.UnifyAcrossSchemas),
+			UnifyAcrossDatabases:     boolPointerValueOrFalse(settings.UnifyAcrossDatabases),
+			MergePredicates:          mergePredicates,
+			SoftPartitioning:         softPartitioning,
+			BackfillHistoryTable:     boolPointerValueOrFalse(settings.ShouldBackfillHistoryTable),
+			CursorColumn:             types.StringValue(lib.RemovePtr(settings.CursorColumn)),
+			CTIDBackfill:             ctidBackfill,
+			CTIDChunkSize:            ctidChunkSize,
+			CTIDMaxParallelism:       ctidMaxParallelism,
+			RangeBackfill:            rangeBackfill,
+			RangeChunkSize:           rangeChunkSize,
+			RangeMaxParallelism:      rangeMaxParallelism,
+			RangeBatchSize:           rangeBatchSize,
+			RangeOnSingleColumnIndex: boolPointerValueOrFalse(settings.RangeOnSingleColumnIndex),
+			SkipBackfill:             boolPointerValueOrFalse(settings.SkipBackfill),
+			SkipNoOpUpdates:          boolPointerValueOrFalse(settings.SkipNoOpUpdates),
 		}
 	}
 

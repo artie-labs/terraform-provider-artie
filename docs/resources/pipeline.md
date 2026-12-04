@@ -140,6 +140,7 @@ Optional:
 - `range_batch_size` (Number) The batch size Artie should use while processing each range backfill chunk. Set to 0 to use Artie's default. This is only applicable if `range_backfill` is set to true.
 - `range_chunk_size` (Number) The number of source rows or range units Artie should target per range backfill chunk. This is only applicable if `range_backfill` is set to true.
 - `range_max_parallelism` (Number) The maximum number of range backfill chunks Artie should process in parallel for this table. This is only applicable if `range_backfill` is set to true.
+- `range_on_single_column_index` (Boolean) Postgres sources only, and only used when `range_backfill` is set to true. If set to true, a table without a single-column primary key is split on its partition key when that column has its own single-column index, otherwise on a column with a unique single-column index, instead of on the first column of its key. Changing this while the table is backfilling makes that table's backfill start over.
 - `schema` (String) The name of the schema the table belongs to in the source database. This must be specified if your source database uses schemas (such as PostgreSQL), e.g. `public`. For a MongoDB source reader with `mongodb_deployment_scoped_mode` set to true, this is the collection's database.
 - `skip_backfill` (Boolean) If set to true, Artie will skip backfilling this table and only process new changes going forward.
 - `skip_deletes` (Boolean) If set to true, we will skip delete events for this table and only process insert and update events.
