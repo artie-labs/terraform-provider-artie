@@ -135,7 +135,8 @@ func (k KafkaCluster) ToAPIUpdateRequest(ctx context.Context, state KafkaCluster
 	if !k.Brokers.Equal(state.Brokers) {
 		req.Brokers = int64ToIntPointer(k.Brokers)
 	}
-	if !k.StorageGiB.Equal(state.StorageGiB) {
+	// The API rejects a size below the one the brokers have, which autoscaling can grow past storage_gib.
+	if !k.StorageGiB.Equal(state.StorageGiB) && (!IsKnown(state.CurrentStorageGiB) || k.StorageGiB.ValueInt64() > state.CurrentStorageGiB.ValueInt64()) {
 		req.StorageGiB = int64ToIntPointer(k.StorageGiB)
 	}
 	if !k.AllowedCIDRs.Equal(state.AllowedCIDRs) {

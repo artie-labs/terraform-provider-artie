@@ -4,16 +4,21 @@ page_title: "artie_kafka_topic Resource - terraform-provider-artie"
 subcategory: ""
 description: |-
   Artie Kafka topic resource. This represents a topic on a Kafka cluster that Artie runs, such as an artie_kafka_cluster. Topics that Artie manages itself (CDC topics and Kafka-internal topics) can't be managed with this resource.
+  Kafka topics belong to the whole company, so this resource needs an API key with access to All environments: either full access, or the kafka:read, kafka:write and kafka:delete scopes. An environment-bound key gets a 403. If your main key is bound to one environment, manage Kafka through a second provider block with an alias.
 ---
 
 # artie_kafka_topic (Resource)
 
 Artie Kafka topic resource. This represents a topic on a Kafka cluster that Artie runs, such as an `artie_kafka_cluster`. Topics that Artie manages itself (CDC topics and Kafka-internal topics) can't be managed with this resource.
 
+Kafka topics belong to the whole company, so this resource needs an API key with access to **All environments**: either full access, or the `kafka:read`, `kafka:write` and `kafka:delete` scopes. An environment-bound key gets a 403. If your main key is bound to one environment, manage Kafka through a second `provider` block with an `alias`.
+
 ## Example Usage
 
 ```terraform
+# artie.workspace is the provider with an All environments key, as in the artie_kafka_cluster example.
 resource "artie_kafka_topic" "example" {
+  provider           = artie.workspace
   cluster_uuid       = artie_kafka_cluster.example.uuid
   topic              = "orders"
   partition_count    = 6

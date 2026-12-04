@@ -4,16 +4,32 @@ page_title: "artie_kafka_cluster Resource - terraform-provider-artie"
 subcategory: ""
 description: |-
   Artie Managed Kafka cluster resource. This represents a Kafka cluster that Artie runs for your company. Creating one starts a deploy that finishes in the background; status is deploying until the cluster is active. Destroying one deletes the cluster, and its data can be restored from the Artie UI until it is deleted for good.
+  Kafka clusters belong to the whole company, so this resource needs an API key with access to All environments: either full access, or the kafka:read, kafka:write and kafka:delete scopes. An environment-bound key gets a 403. If your main key is bound to one environment, manage Kafka through a second provider block with an alias.
 ---
 
 # artie_kafka_cluster (Resource)
 
 Artie Managed Kafka cluster resource. This represents a Kafka cluster that Artie runs for your company. Creating one starts a deploy that finishes in the background; `status` is `deploying` until the cluster is `active`. Destroying one deletes the cluster, and its data can be restored from the Artie UI until it is deleted for good.
 
+Kafka clusters belong to the whole company, so this resource needs an API key with access to **All environments**: either full access, or the `kafka:read`, `kafka:write` and `kafka:delete` scopes. An environment-bound key gets a 403. If your main key is bound to one environment, manage Kafka through a second `provider` block with an `alias`.
+
 ## Example Usage
 
 ```terraform
+# Kafka clusters belong to the whole company, so manage them with a key that has access to All environments
+# (full access, or the kafka scopes).
+variable "artie_workspace_api_key" {
+  type      = string
+  sensitive = true
+}
+
+provider "artie" {
+  alias   = "workspace"
+  api_key = var.artie_workspace_api_key
+}
+
 resource "artie_kafka_cluster" "example" {
+  provider      = artie.workspace
   name          = "my-kafka-cluster"
   region        = "us-east-1"
   instance_type = "m8g.xlarge"
@@ -40,7 +56,7 @@ resource "artie_kafka_cluster" "example" {
 - `instance_type` (String) The EC2 instance type for every broker. Changing it restarts the brokers one at a time onto the new machines.
 - `name` (String) The cluster's name, as shown in the Artie UI. 3 to 100 characters. Renaming doesn't change the bootstrap address.
 - `region` (String) The AWS region to run the cluster in (e.g. `us-east-1`). Changing this forces a new cluster.
-- `storage_gib` (Number) Disk per broker in GiB: 20, 50 or 80, or any size from 100 to 1024 (1 TiB). Storage can only grow, to 50 GiB or more, at most 3 times in 24 hours. Storage autoscaling can grow the disks past this size without a diff; `current_storage_gib` has the size they have.
+- `storage_gib` (Number) Disk per broker in GiB, at least 20. A size that creates a cluster or grows its disks must be 20, 50 or 80, or any size from 100 to 1024 (1 TiB), which Artie checks at apply; other sizes are for disks storage autoscaling already grew, for example after an import. Storage can only grow, to 50 GiB or more, at most 3 times in 24 hours. Storage autoscaling can grow the disks past this size without a diff; `current_storage_gib` has the size they have, and a `storage_gib` up to that size, including a lower one, doesn't change the disks.
 
 ### Optional
 
