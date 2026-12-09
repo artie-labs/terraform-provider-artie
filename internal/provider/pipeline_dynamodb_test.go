@@ -172,8 +172,13 @@ func TestPipelineDynamoDBBackfillConfigSetOutsideTerraform(t *testing.T) {
 		changed := *setInUI
 		changed.ExportArn = lib.ToPtr("arn:aws:dynamodb:us-east-1:123456789012:table/orders/export/01800000000000-fedcba98")
 		api.stored.AdvancedSettings.DynamoDBBackfillConfig = &changed
-		update(api, planned, leftOut)
+		newState := update(api, planned, leftOut)
 		assert.Equal(t, changed.ExportArn, api.stored.AdvancedSettings.DynamoDBBackfillConfig.ExportArn)
+		// The state takes the dashboard's value, not the plan's. Terraform then reports the difference as an
+		// inconsistent result, without undoing the change.
+		var after tfmodels.DynamoDBBackfillConfig
+		assert.False(t, newState.GetAttribute(ctx, path.Root("dynamodb_backfill_config"), &after).HasError())
+		assert.Equal(t, types.StringValue(*changed.ExportArn), after.ExportARN)
 	}
 	{
 		// No config on the pipeline and none in Terraform: the plan is null, nothing is sent, and it reads back null.
