@@ -108,6 +108,7 @@ Optional:
 - `columns_to_include` (List of String) An optional list of columns to include in CDC events. If not provided, all columns will be included. This cannot be used if `columns_to_exclude` is also specified.
 - `is_partitioned` (Boolean, Deprecated) If the source table is partitioned, set this to true and we will ingest data from all of its partitions.
 - `schema` (String) The name of the schema the table belongs to in the source database. This must be specified if your source database uses schemas (such as PostgreSQL), e.g. `public`. For a MongoDB source reader with `mongodb_deployment_scoped_mode` set to true, this is the collection's database.
+- `skip_no_op_updates` (Boolean) If set to true, update events where the before and after rows are identical (after applying this table's column filters) are skipped for every pipeline that uses this source reader. Only supported for PostgreSQL and requires REPLICA IDENTITY FULL. If left out, the value stored in Artie is kept.
 - `unify_across_databases` (Boolean) This should be set to true for any tables that you intend to unify across databases in any pipeline that uses this source reader. This is only applicable if the source reader has `enable_unify_across_databases` set to true and `databases_to_unify` filled.
 - `unify_across_schemas` (Boolean) This should be set to true for any tables that you intend to unify across schemas in any pipeline that uses this source reader. This is only applicable if the source reader has `enable_unify_across_schemas` set to true.
 

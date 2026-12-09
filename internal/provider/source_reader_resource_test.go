@@ -28,6 +28,7 @@ func TestSourceReaderResource_ValidateConfig(t *testing.T) {
 			"child_partition_schema_name": types.StringType,
 			"unify_across_schemas":        types.BoolType,
 			"unify_across_databases":      types.BoolType,
+			"skip_no_op_updates":          types.BoolType,
 		},
 	}
 
@@ -90,6 +91,7 @@ func TestSourceReaderResource_ValidateConfig(t *testing.T) {
 							"child_partition_schema_name": types.StringValue(""),
 							"unify_across_schemas":        types.BoolValue(false),
 							"unify_across_databases":      types.BoolValue(false),
+							"skip_no_op_updates":          types.BoolValue(false),
 						},
 					),
 				},
@@ -118,6 +120,7 @@ func TestSourceReaderResource_ValidateConfig(t *testing.T) {
 							"child_partition_schema_name": types.StringValue(""),
 							"unify_across_schemas":        types.BoolValue(false),
 							"unify_across_databases":      types.BoolValue(false),
+							"skip_no_op_updates":          types.BoolValue(false),
 						},
 					),
 				},
@@ -146,6 +149,7 @@ func TestSourceReaderResource_ValidateConfig(t *testing.T) {
 							"child_partition_schema_name": types.StringValue(""),
 							"unify_across_schemas":        types.BoolValue(false),
 							"unify_across_databases":      types.BoolValue(false),
+							"skip_no_op_updates":          types.BoolValue(false),
 						},
 					),
 				},
