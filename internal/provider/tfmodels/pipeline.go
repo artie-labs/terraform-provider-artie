@@ -132,6 +132,63 @@ func staticColumnsFromAPI(ctx context.Context, apiStaticColumns *[]openapi.Paylo
 	return types.ListValueFrom(ctx, types.ObjectType{AttrTypes: StaticColumnAttrTypes}, staticColumns)
 }
 
+// DynamoDBBackfillConfig is how a DynamoDB pipeline backfills: by reading the table from a DynamoDB export to S3.
+type DynamoDBBackfillConfig struct {
+	Enabled        types.Bool   `tfsdk:"enabled"`
+	Bucket         types.String `tfsdk:"bucket"`
+	OptionalFolder types.String `tfsdk:"optional_folder"`
+	ExportARN      types.String `tfsdk:"export_arn"`
+	MaxParallelism types.Int64  `tfsdk:"max_parallelism"`
+}
+
+var DynamoDBBackfillConfigAttrTypes = map[string]attr.Type{
+	"enabled":         types.BoolType,
+	"bucket":          types.StringType,
+	"optional_folder": types.StringType,
+	"export_arn":      types.StringType,
+	"max_parallelism": types.Int64Type,
+}
+
+// Validate mirrors the API's check: an enabled config needs a bucket to start a new export or the ARN of an existing
+// one. Values only known at apply time pass.
+func (d DynamoDBBackfillConfig) Validate() error {
+	if !IsExplicitlyTrue(d.Enabled) {
+		return nil
+	}
+	if IsKnownAndEmpty(d.Bucket) && IsKnownAndEmpty(d.ExportARN) {
+		return errors.New("dynamodb_backfill_config needs `bucket` or `export_arn` when `enabled` is true")
+	}
+	return nil
+}
+
+// dynamoDBBackfillConfigToAPI returns nil for a null or unknown block, so the API keeps the config it has stored.
+func dynamoDBBackfillConfigToAPI(ctx context.Context, value types.Object) (*openapi.PayloadsDynamoDBSnapshotConfig, diag.Diagnostics) {
+	cfg, diags := parseOptionalObject[DynamoDBBackfillConfig](ctx, &value)
+	if cfg == nil || diags.HasError() {
+		return nil, diags
+	}
+	return &openapi.PayloadsDynamoDBSnapshotConfig{
+		Enabled:        lib.ToPtr(cfg.Enabled.ValueBool()),
+		Bucket:         lib.ToPtr(cfg.Bucket.ValueString()),
+		OptionalFolder: lib.ToPtr(cfg.OptionalFolder.ValueString()),
+		ExportArn:      lib.ToPtr(cfg.ExportARN.ValueString()),
+		MaxParallelism: lib.ToPtr(int(cfg.MaxParallelism.ValueInt64())),
+	}, diags
+}
+
+func dynamoDBBackfillConfigFromAPI(apiModel *openapi.PayloadsDynamoDBSnapshotConfig) (types.Object, diag.Diagnostics) {
+	if apiModel == nil {
+		return types.ObjectNull(DynamoDBBackfillConfigAttrTypes), nil
+	}
+	return types.ObjectValue(DynamoDBBackfillConfigAttrTypes, map[string]attr.Value{
+		"enabled":         types.BoolValue(lib.RemovePtr(apiModel.Enabled)),
+		"bucket":          types.StringValue(lib.RemovePtr(apiModel.Bucket)),
+		"optional_folder": types.StringValue(lib.RemovePtr(apiModel.OptionalFolder)),
+		"export_arn":      types.StringValue(lib.RemovePtr(apiModel.ExportArn)),
+		"max_parallelism": types.Int64Value(int64(lib.RemovePtr(apiModel.MaxParallelism))),
+	})
+}
+
 type Pipeline struct {
 	UUID                     types.String               `tfsdk:"uuid"`
 	Name                     types.String               `tfsdk:"name"`
@@ -178,6 +235,7 @@ type Pipeline struct {
 	TurboWarehouse                               types.String `tfsdk:"turbo_warehouse"`
 	TurboRowThreshold                            types.Int64  `tfsdk:"turbo_row_threshold"`
 	TurboLatencyThresholdMinutes                 types.Int64  `tfsdk:"turbo_latency_threshold_minutes"`
+	DynamoDBBackfillConfig                       types.Object `tfsdk:"dynamodb_backfill_config"`
 }
 
 func (p Pipeline) ToAPIModel(ctx context.Context) (openapi.PayloadsPipelinePayload, diag.Diagnostics) {
@@ -239,6 +297,12 @@ func (p Pipeline) ToAPIModel(ctx context.Context) (openapi.PayloadsPipelinePaylo
 		return openapi.PayloadsPipelinePayload{}, diags
 	}
 
+	dynamoDBBackfillConfig, dynamoDBDiags := dynamoDBBackfillConfigToAPI(ctx, p.DynamoDBBackfillConfig)
+	diags.Append(dynamoDBDiags...)
+	if diags.HasError() {
+		return openapi.PayloadsPipelinePayload{}, diags
+	}
+
 	advancedSettings := openapi.PayloadsAdvancedPipelineSettingsPayload{
 		DropDeletedColumns:                           boolPointer(p.DropDeletedColumns),
 		EnableSoftDelete:                             boolPointer(p.SoftDeleteRows),
@@ -271,6 +335,7 @@ func (p Pipeline) ToAPIModel(ctx context.Context) (openapi.PayloadsPipelinePaylo
 		TurboWarehouse:                               stringPointer(p.TurboWarehouse),
 		TurboRowThreshold:                            int64ToIntPointer(p.TurboRowThreshold),
 		TurboLatencyThresholdMinutes:                 int64ToIntPointer(p.TurboLatencyThresholdMinutes),
+		DynamoDBBackfillConfig:                       dynamoDBBackfillConfig,
 	}
 	if flushConfig != nil {
 		advancedSettings.FlushIntervalSeconds = int64ToIntPointer(flushConfig.FlushIntervalSeconds)
@@ -424,6 +489,12 @@ func PipelineFromAPIModel(ctx context.Context, apiModel openapi.PayloadsFullPipe
 		return Pipeline{}, diags
 	}
 
+	dynamoDBBackfillConfig, dynamoDBDiags := dynamoDBBackfillConfigFromAPI(settings.DynamoDBBackfillConfig)
+	diags.Append(dynamoDBDiags...)
+	if diags.HasError() {
+		return Pipeline{}, diags
+	}
+
 	return Pipeline{
 		UUID:                     types.StringValue(apiModel.Uuid.String()),
 		Name:                     types.StringValue(apiModel.Name),
@@ -471,6 +542,7 @@ func PipelineFromAPIModel(ctx context.Context, apiModel openapi.PayloadsFullPipe
 		TurboRowThreshold:                 turboRowThreshold,
 		TurboLatencyThresholdMinutes:      turboLatencyThresholdMinutes,
 		// The API omits structAsVariant when it's false, so it reads back as false (not null) to match a config that sets false.
-		StructAsVariant: boolPointerValueOrFalse(settings.StructAsVariant),
+		StructAsVariant:        boolPointerValueOrFalse(settings.StructAsVariant),
+		DynamoDBBackfillConfig: dynamoDBBackfillConfig,
 	}, diags
 }
