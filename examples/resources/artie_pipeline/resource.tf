@@ -42,6 +42,6 @@ resource "artie_pipeline" "dynamodb_to_databricks" {
   dynamodb_backfill_config = {
     enabled    = true
     export_arn = "arn:aws:dynamodb:us-east-1:123456789012:table/orders/export/01700000000000-abcdef12"
-    # To start a new export instead, set `bucket` (and optionally `optional_folder`) and leave out `export_arn`.
+    # Artie doesn't start the export: start it in AWS or the dashboard, then put its ARN here.
   }
 }

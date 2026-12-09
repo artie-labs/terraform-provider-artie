@@ -57,7 +57,7 @@ resource "artie_pipeline" "dynamodb_to_databricks" {
   dynamodb_backfill_config = {
     enabled    = true
     export_arn = "arn:aws:dynamodb:us-east-1:123456789012:table/orders/export/01700000000000-abcdef12"
-    # To start a new export instead, set `bucket` (and optionally `optional_folder`) and leave out `export_arn`.
+    # Artie doesn't start the export: start it in AWS or the dashboard, then put its ARN here.
   }
 }
 ```
@@ -206,14 +206,14 @@ Required:
 
 Required:
 
-- `enabled` (Boolean) If set to true, backfills read the table from a DynamoDB export to S3. `bucket` or `export_arn` is required when this is true.
+- `enabled` (Boolean) If set to true, backfills read the table from a DynamoDB export to S3. Set `export_arn` too: a backfill can't run without one.
 
 Optional:
 
-- `bucket` (String) The S3 bucket DynamoDB exports the table to for a new export. Not needed when `export_arn` is set.
-- `export_arn` (String) The ARN of an existing DynamoDB export to backfill from.
+- `bucket` (String) The S3 bucket the dashboard's "Start an export" uses. Setting it doesn't start an export: Artie only backfills from `export_arn`, and reads the export's bucket and folder from the export itself.
+- `export_arn` (String) The ARN of the DynamoDB export to backfill from. Artie doesn't start exports on its own: start one with AWS (`aws dynamodb export-table-to-point-in-time`), the dashboard's "Start an export", or the Artie API, then set its ARN here.
 - `max_parallelism` (Number) How many export files the backfill reads and writes at once. 0 uses Artie's default of 1.
-- `optional_folder` (String) The folder in the bucket that holds the export.
+- `optional_folder` (String) The folder in `bucket` that the dashboard's "Start an export" writes to.
 
 
 <a id="nestedatt--flush_rules"></a>
