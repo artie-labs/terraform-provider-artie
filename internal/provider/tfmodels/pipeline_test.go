@@ -605,3 +605,96 @@ func TestPipelineFromAPIModel_AutoStopDroppedTables(t *testing.T) {
 		assert.True(t, pipeline.AutoStopDroppedTables.ValueBool())
 	}
 }
+
+func TestPipelineDynamoDBBackfillConfig(t *testing.T) {
+	ctx := t.Context()
+	tablesMap, mapDiags := types.MapValueFrom(ctx, types.ObjectType{AttrTypes: TableAttrTypes}, map[string]Table{})
+	assert.False(t, mapDiags.HasError(), "unexpected diags: %v", mapDiags)
+
+	stored := &openapi.PayloadsDynamoDBSnapshotConfig{
+		Enabled:        ptr(true),
+		Bucket:         ptr(""),
+		OptionalFolder: ptr("exports"),
+		ExportArn:      ptr("arn:aws:dynamodb:us-east-1:123456789012:table/orders/export/01700000000000-abcdef12"),
+	}
+	{
+		// Not set on the pipeline: reads back null.
+		model, diags := PipelineFromAPIModel(ctx, openapi.PayloadsFullPipeline{Uuid: uuid.New(), Tables: []openapi.PayloadsTable{}})
+		assert.False(t, diags.HasError(), "unexpected diags: %v", diags)
+		assert.True(t, model.DynamoDBBackfillConfig.IsNull())
+	}
+	{
+		// A config set in the dashboard reads back whole (maxParallelism is omitted at 0) and is sent back unchanged.
+		model, diags := PipelineFromAPIModel(ctx, openapi.PayloadsFullPipeline{
+			Uuid:             uuid.New(),
+			Tables:           []openapi.PayloadsTable{},
+			AdvancedSettings: openapi.PayloadsPipelineAdvancedSettings{DynamoDBBackfillConfig: stored},
+		})
+		assert.False(t, diags.HasError(), "unexpected diags: %v", diags)
+		assert.Equal(t, map[string]attr.Value{
+			"enabled":         types.BoolValue(true),
+			"bucket":          types.StringValue(""),
+			"optional_folder": types.StringValue("exports"),
+			"export_arn":      types.StringValue(*stored.ExportArn),
+			"max_parallelism": types.Int64Value(0),
+		}, model.DynamoDBBackfillConfig.Attributes())
+
+		model.DestinationConfig = &PipelineDestinationConfig{}
+		apiModel, diags := model.ToAPIModel(ctx)
+		assert.False(t, diags.HasError(), "unexpected diags: %v", diags)
+		assert.Equal(t, &openapi.PayloadsDynamoDBSnapshotConfig{
+			Enabled:        ptr(true),
+			Bucket:         ptr(""),
+			OptionalFolder: ptr("exports"),
+			ExportArn:      stored.ExportArn,
+			MaxParallelism: ptr(0),
+		}, apiModel.AdvancedSettings.DynamoDBBackfillConfig)
+	}
+	{
+		// Null or unknown isn't sent, so the API keeps the config it has.
+		for _, value := range []types.Object{types.ObjectNull(DynamoDBBackfillConfigAttrTypes), types.ObjectUnknown(DynamoDBBackfillConfigAttrTypes)} {
+			pipeline := Pipeline{Tables: tablesMap, DestinationConfig: &PipelineDestinationConfig{}, DynamoDBBackfillConfig: value}
+			apiModel, diags := pipeline.ToAPIModel(ctx)
+			assert.False(t, diags.HasError(), "unexpected diags: %v", diags)
+			assert.Nil(t, apiModel.AdvancedSettings.DynamoDBBackfillConfig)
+		}
+	}
+	{
+		// Turned off in Terraform: sent as disabled.
+		value, diags := types.ObjectValue(DynamoDBBackfillConfigAttrTypes, map[string]attr.Value{
+			"enabled":         types.BoolValue(false),
+			"bucket":          types.StringValue(""),
+			"optional_folder": types.StringValue(""),
+			"export_arn":      types.StringValue(""),
+			"max_parallelism": types.Int64Value(4),
+		})
+		assert.False(t, diags.HasError(), "unexpected diags: %v", diags)
+		pipeline := Pipeline{Tables: tablesMap, DestinationConfig: &PipelineDestinationConfig{}, DynamoDBBackfillConfig: value}
+		apiModel, diags := pipeline.ToAPIModel(ctx)
+		assert.False(t, diags.HasError(), "unexpected diags: %v", diags)
+		assert.False(t, *apiModel.AdvancedSettings.DynamoDBBackfillConfig.Enabled)
+		assert.Equal(t, 4, *apiModel.AdvancedSettings.DynamoDBBackfillConfig.MaxParallelism)
+	}
+}
+
+func TestDynamoDBBackfillConfigValidate(t *testing.T) {
+	cfg := func(enabled types.Bool, bucket, exportARN types.String) DynamoDBBackfillConfig {
+		return DynamoDBBackfillConfig{Enabled: enabled, Bucket: bucket, ExportARN: exportARN}
+	}
+	empty := types.StringValue("")
+	arn := types.StringValue("arn:aws:dynamodb:us-east-1:123456789012:table/orders/export/1")
+	{
+		// Enabled without an export ARN, with or without a bucket: nothing would start the export.
+		assert.ErrorContains(t, cfg(types.BoolValue(true), empty, empty).Validate(), "needs `export_arn`")
+		assert.ErrorContains(t, cfg(types.BoolValue(true), types.StringNull(), types.StringNull()).Validate(), "needs `export_arn`")
+		assert.ErrorContains(t, cfg(types.BoolValue(true), types.StringValue("artie-exports"), empty).Validate(), "needs `export_arn`")
+	}
+	assert.NoError(t, cfg(types.BoolValue(true), empty, arn).Validate())
+	assert.NoError(t, cfg(types.BoolValue(true), types.StringValue("artie-exports"), arn).Validate())
+	assert.NoError(t, cfg(types.BoolValue(false), empty, empty).Validate())
+	{
+		// Known only at apply time: passes.
+		assert.NoError(t, cfg(types.BoolValue(true), empty, types.StringUnknown()).Validate())
+		assert.NoError(t, cfg(types.BoolUnknown(), empty, empty).Validate())
+	}
+}
