@@ -682,17 +682,19 @@ func TestDynamoDBBackfillConfigValidate(t *testing.T) {
 		return DynamoDBBackfillConfig{Enabled: enabled, Bucket: bucket, ExportARN: exportARN}
 	}
 	empty := types.StringValue("")
+	arn := types.StringValue("arn:aws:dynamodb:us-east-1:123456789012:table/orders/export/1")
 	{
-		// Enabled with neither a bucket nor an export ARN.
-		assert.ErrorContains(t, cfg(types.BoolValue(true), empty, empty).Validate(), "needs `bucket` or `export_arn`")
-		assert.ErrorContains(t, cfg(types.BoolValue(true), types.StringNull(), types.StringNull()).Validate(), "needs `bucket` or `export_arn`")
+		// Enabled without an export ARN, with or without a bucket: nothing would start the export.
+		assert.ErrorContains(t, cfg(types.BoolValue(true), empty, empty).Validate(), "needs `export_arn`")
+		assert.ErrorContains(t, cfg(types.BoolValue(true), types.StringNull(), types.StringNull()).Validate(), "needs `export_arn`")
+		assert.ErrorContains(t, cfg(types.BoolValue(true), types.StringValue("artie-exports"), empty).Validate(), "needs `export_arn`")
 	}
-	assert.NoError(t, cfg(types.BoolValue(true), types.StringValue("artie-exports"), empty).Validate())
-	assert.NoError(t, cfg(types.BoolValue(true), empty, types.StringValue("arn:aws:dynamodb:us-east-1:123456789012:table/orders/export/1")).Validate())
+	assert.NoError(t, cfg(types.BoolValue(true), empty, arn).Validate())
+	assert.NoError(t, cfg(types.BoolValue(true), types.StringValue("artie-exports"), arn).Validate())
 	assert.NoError(t, cfg(types.BoolValue(false), empty, empty).Validate())
 	{
 		// Known only at apply time: passes.
-		assert.NoError(t, cfg(types.BoolValue(true), types.StringUnknown(), empty).Validate())
+		assert.NoError(t, cfg(types.BoolValue(true), empty, types.StringUnknown()).Validate())
 		assert.NoError(t, cfg(types.BoolUnknown(), empty, empty).Validate())
 	}
 }

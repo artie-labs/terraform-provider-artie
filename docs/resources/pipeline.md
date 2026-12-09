@@ -206,7 +206,7 @@ Required:
 
 Required:
 
-- `enabled` (Boolean) If set to true, backfills read the table from a DynamoDB export to S3. Set `export_arn` too: a backfill can't run without one.
+- `enabled` (Boolean) If set to true, backfills read the table from a DynamoDB export to S3. `export_arn` is required when this is true.
 
 Optional:
 

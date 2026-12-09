@@ -149,14 +149,14 @@ var DynamoDBBackfillConfigAttrTypes = map[string]attr.Type{
 	"max_parallelism": types.Int64Type,
 }
 
-// Validate mirrors the API's check: an enabled config needs a bucket to start a new export or the ARN of an existing
-// one. Values only known at apply time pass.
+// Validate requires an export ARN on an enabled config. The API also accepts a bucket alone, but nothing starts an export
+// from it: the backfill fails at deploy, or later when a table is backfilled. Values only known at apply time pass.
 func (d DynamoDBBackfillConfig) Validate() error {
 	if !IsExplicitlyTrue(d.Enabled) {
 		return nil
 	}
-	if IsKnownAndEmpty(d.Bucket) && IsKnownAndEmpty(d.ExportARN) {
-		return errors.New("dynamodb_backfill_config needs `bucket` or `export_arn` when `enabled` is true")
+	if IsKnownAndEmpty(d.ExportARN) {
+		return errors.New("dynamodb_backfill_config needs `export_arn` when `enabled` is true. Artie doesn't start the export: start one in AWS or with the dashboard's \"Start an export\", then set its ARN")
 	}
 	return nil
 }
