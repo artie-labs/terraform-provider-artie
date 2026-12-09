@@ -278,7 +278,7 @@ func (r *PipelineResource) Schema(ctx context.Context, req resource.SchemaReques
 				Optional:            true,
 				Computed:            true,
 				PlanModifiers:       []planmodifier.Object{objectplanmodifier.UseStateForUnknown()},
-				MarkdownDescription: "DynamoDB sources only: how Artie backfills tables, by reading them from a DynamoDB export to S3. Without an enabled config a DynamoDB pipeline can't backfill, and only streams new changes. If this is left out, the config already on the pipeline (e.g. one set in the dashboard) is kept. Removing it from the config also keeps the current value; to turn backfills off, set `enabled = false`. When it's set, Terraform manages every field in it, so a field left out is reset to its default.",
+				MarkdownDescription: "DynamoDB sources only: how Artie backfills tables, by reading them from a DynamoDB export to S3. Without an enabled config a DynamoDB pipeline can't backfill, and only streams new changes. If this is left out, Terraform doesn't send it, and the config already on the pipeline (e.g. one set in the dashboard) is kept. Removing it from the config also keeps the current value; to turn backfills off, set `enabled = false`. A pipeline that's replaced (e.g. by changing `data_plane_name`) starts without one. When it's set, Terraform manages every field in it, so a field left out is reset to its default.",
 				Attributes: map[string]schema.Attribute{
 					"enabled":         schema.BoolAttribute{Required: true, MarkdownDescription: "If set to true, backfills read the table from a DynamoDB export to S3. `export_arn` is required when this is true."},
 					"bucket":          schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString(""), MarkdownDescription: "The S3 bucket the dashboard's \"Start an export\" uses. Setting it doesn't start an export: Artie only backfills from `export_arn`, and reads the export's bucket and folder from the export itself."},
@@ -373,8 +373,9 @@ func (r *PipelineResource) ValidateConfig(ctx context.Context, req resource.Vali
 
 	if tfmodels.IsKnown(configData.DynamoDBBackfillConfig) {
 		var dynamoDBBackfillConfig tfmodels.DynamoDBBackfillConfig
-		resp.Diagnostics.Append(configData.DynamoDBBackfillConfig.As(ctx, &dynamoDBBackfillConfig, basetypes.ObjectAsOptions{})...)
-		if err := dynamoDBBackfillConfig.Validate(); err != nil {
+		diags := configData.DynamoDBBackfillConfig.As(ctx, &dynamoDBBackfillConfig, basetypes.ObjectAsOptions{})
+		resp.Diagnostics.Append(diags...)
+		if err := dynamoDBBackfillConfig.Validate(); !diags.HasError() && err != nil {
 			resp.Diagnostics.AddError("Invalid configuration", err.Error())
 		}
 	}
@@ -540,6 +541,10 @@ func (r *PipelineResource) Create(ctx context.Context, req resource.CreateReques
 		return
 	}
 
+	if dynamoDBBackfillConfigToSend(ctx, req.Config, &planData, &resp.Diagnostics) {
+		return
+	}
+
 	pipeline, diags := planData.ToAPIModel(ctx)
 	resp.Diagnostics.Append(diags...)
 	if resp.Diagnostics.HasError() {
@@ -586,6 +591,10 @@ func (r *PipelineResource) Update(ctx context.Context, req resource.UpdateReques
 		return
 	}
 
+	if dynamoDBBackfillConfigToSend(ctx, req.Config, &planData, &resp.Diagnostics) {
+		return
+	}
+
 	pipeline, diags := planData.ToAPIModel(ctx)
 	resp.Diagnostics.Append(diags...)
 	if resp.Diagnostics.HasError() {
@@ -622,6 +631,36 @@ func (r *PipelineResource) Update(ctx context.Context, req resource.UpdateReques
 			resp.Diagnostics.AddError("Unable to start Pipeline", err.Error())
 		}
 	}
+}
+
+// dynamoDBBackfillConfigToSend sets the plan's `dynamodb_backfill_config` to unknown when the config leaves it out, so
+// ToAPIModel doesn't send it and the API keeps the config it has. Sending the planned value (the prior state) would
+// overwrite a change made in the dashboard after the plan, run the API's source check on a config Terraform doesn't
+// manage, and reset any field the provider doesn't model. It also checks a value that was only known at apply time.
+// It returns true on an error.
+func dynamoDBBackfillConfigToSend(ctx context.Context, config tfsdk.Config, planData *tfmodels.Pipeline, diagnostics *diag.Diagnostics) bool {
+	var configured types.Object
+	diagnostics.Append(config.GetAttribute(ctx, path.Root("dynamodb_backfill_config"), &configured)...)
+	if diagnostics.HasError() {
+		return true
+	}
+	if configured.IsNull() {
+		planData.DynamoDBBackfillConfig = types.ObjectUnknown(tfmodels.DynamoDBBackfillConfigAttrTypes)
+		return false
+	}
+	if !tfmodels.IsKnown(planData.DynamoDBBackfillConfig) {
+		return false
+	}
+	var cfg tfmodels.DynamoDBBackfillConfig
+	diagnostics.Append(planData.DynamoDBBackfillConfig.As(ctx, &cfg, basetypes.ObjectAsOptions{})...)
+	if diagnostics.HasError() {
+		return true
+	}
+	if err := cfg.Validate(); err != nil {
+		diagnostics.AddError("Invalid configuration", err.Error())
+		return true
+	}
+	return false
 }
 
 func (r *PipelineResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
