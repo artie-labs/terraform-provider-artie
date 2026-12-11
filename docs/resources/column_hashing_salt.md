@@ -64,7 +64,7 @@ resource "artie_pipeline" "postgres_to_snowflake" {
 ### Optional
 
 - `description` (String) A description of the salt's purpose.
-- `salt` (String, Sensitive) The salt value used when hashing column values. If omitted, Artie will generate a strong random salt. This value is sensitive and cannot be rotated in place; changing it forces replacement.
+- `salt` (String, Sensitive) The salt value used when hashing column values. If omitted, Artie will generate a strong random salt; leave it out rather than setting it to `""`. This value is sensitive and cannot be rotated in place; changing it forces replacement.
 
 ### Read-Only
 
