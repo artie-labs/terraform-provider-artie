@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"regexp"
+	"slices"
 	"strings"
 	"terraform-provider-artie/internal/artieclient"
 	"terraform-provider-artie/internal/lib"
@@ -58,6 +59,9 @@ var kafkaTopicTieredStorageStates = []string{
 // kafkaTopicReservedConfigKeys are the topic configs this resource manages through its own attributes.
 var kafkaTopicReservedConfigKeys = []string{"retention.ms", "local.retention.ms", "remote.storage.enable", "remote.log.copy.disable"}
 
+// kafkaTopicConfigKeys are the topic configs the API creates a topic with, less retention.ms.
+var kafkaTopicConfigKeys = []string{"cleanup.policy", "max.message.bytes", "min.insync.replicas", "retention.bytes"}
+
 func NewKafkaTopicResource() resource.Resource {
 	return &KafkaTopicResource{}
 }
@@ -93,7 +97,7 @@ func (r *KafkaTopicResource) Schema(ctx context.Context, req resource.SchemaRequ
 				Optional:            true,
 				PlanModifiers:       []planmodifier.Map{mapplanmodifier.RequiresReplaceIf(configEntriesRequireReplace, "Changing the config entries forces a new topic.", "Changing the config entries forces a new topic.")},
 				Validators:          []validator.Map{mapvalidator.KeysAre(stringvalidator.NoneOf(kafkaTopicReservedConfigKeys...))},
-				MarkdownDescription: "Kafka topic configs to create the topic with (e.g. `cleanup.policy`). The API can't change them afterwards, so changing this forces a new topic. Use `retention_ms`, `local_retention_ms` and `tiered_storage` instead of `retention.ms`, `local.retention.ms`, `remote.storage.enable` and `remote.log.copy.disable`. Not read back from the API, so a topic that's imported keeps the config entries it has.",
+				MarkdownDescription: "Kafka topic configs to create the topic with: `cleanup.policy`, `max.message.bytes`, `min.insync.replicas` and `retention.bytes`. The API can't change them afterwards, so changing this forces a new topic. Use `retention_ms`, `local_retention_ms` and `tiered_storage` instead of `retention.ms`, `local.retention.ms`, `remote.storage.enable` and `remote.log.copy.disable`. Not read back from the API, so a topic that's imported keeps the config entries it has.",
 			},
 			"retention_ms": schema.Int64Attribute{
 				Optional:            true,
@@ -175,7 +179,8 @@ func (r *KafkaTopicResource) Configure(ctx context.Context, req resource.Configu
 }
 
 // ModifyPlan rejects changes the API refuses at plan time: removing partitions, turning tiered storage off without
-// pausing it first, and keeping more than 14 days while tiered storage is on or paused.
+// pausing it first, keeping more than 14 days while tiered storage is on or paused, and creating a topic with config
+// entries the API doesn't accept.
 func (r *KafkaTopicResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
 	if req.Plan.Raw.IsNull() {
 		return // destroying
@@ -194,6 +199,7 @@ func (r *KafkaTopicResource) ModifyPlan(ctx context.Context, req resource.Modify
 	}
 
 	if req.State.Raw.IsNull() {
+		addConfigEntriesKeyError(plan.ConfigEntries, resp)
 		return // creating
 	}
 	var state tfmodels.KafkaTopic
@@ -204,6 +210,7 @@ func (r *KafkaTopicResource) ModifyPlan(ctx context.Context, req resource.Modify
 		return
 	}
 	if replacesTopic(state, plan, imported) {
+		addConfigEntriesKeyError(plan.ConfigEntries, resp)
 		return // a new topic can start with any partitions and tiered storage
 	}
 	if shrinks(state.PartitionCount, plan.PartitionCount) {
@@ -220,6 +227,17 @@ func replacesTopic(state, plan tfmodels.KafkaTopic, imported bool) bool {
 	return !plan.ClusterUUID.Equal(state.ClusterUUID) || !plan.Topic.Equal(state.Topic) ||
 		(!state.ReplicationFactor.IsNull() && !plan.ReplicationFactor.Equal(state.ReplicationFactor)) ||
 		configEntriesChangeReplaces(state.ConfigEntries, plan.ConfigEntries, imported)
+}
+
+// addConfigEntriesKeyError rejects config entries the API won't create a topic with. It's only checked when a topic is
+// created, so an imported topic can keep adopting the config entries it has.
+func addConfigEntriesKeyError(entries types.Map, resp *resource.ModifyPlanResponse) {
+	for key := range entries.Elements() {
+		if !slices.Contains(kafkaTopicConfigKeys, key) {
+			resp.Diagnostics.AddAttributeError(path.Root("config_entries"), "Unsupported Kafka topic config entry",
+				fmt.Sprintf("`%s` can't be set. A topic can only be created with %s.", key, strings.Join(kafkaTopicConfigKeys, ", ")))
+		}
+	}
 }
 
 func tieredRetentionError(plan tfmodels.KafkaTopic) string {
