@@ -389,7 +389,6 @@ func PipelineFromAPIModel(ctx context.Context, apiModel openapi.PayloadsFullPipe
 	var stagingSchema types.String
 	var forceUTCTimezone types.Bool
 	var writeRawBinaryValues types.Bool
-	var maxConcurrentSnapshots types.Int64
 	var turboWarehouse types.String
 	var turboRowThreshold types.Int64
 	var turboLatencyThresholdMinutes types.Int64
@@ -458,9 +457,8 @@ func PipelineFromAPIModel(ctx context.Context, apiModel openapi.PayloadsFullPipe
 	if settings.TurboLatencyThresholdMinutes != nil {
 		turboLatencyThresholdMinutes = types.Int64Value(int64(*settings.TurboLatencyThresholdMinutes))
 	}
-	if settings.MaxConcurrentSnapshots != nil {
-		maxConcurrentSnapshots = types.Int64Value(int64(*settings.MaxConcurrentSnapshots))
-	}
+	// The API omits 0 ("use the company limit"), so nil reads back as 0.
+	maxConcurrentSnapshots := types.Int64Value(int64(lib.RemovePtr(settings.MaxConcurrentSnapshots)))
 	disableAlerts := boolPointerValueOrFalse(settings.DisableAlerts)
 	databricksAutoLiquidClustering := boolPointerValueOrFalse(settings.DatabricksAutoLiquidClustering)
 	databricksDisableVariantShredding := boolPointerValueOrFalse(settings.DatabricksDisableVariantShredding)
