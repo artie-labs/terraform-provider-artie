@@ -74,10 +74,12 @@ type ConnectorConfig struct {
 	IcebergWarehouse  string `json:"warehouse,omitempty"`
 	IcebergPrefix     string `json:"prefix,omitempty"`
 
+	// Kafka, VeloDB:
+	DisableTLS bool `json:"disableTLS,omitempty"`
+
 	// Kafka:
 	KafkaBootstrapServers string `json:"bootstrapServers,omitempty"`
 	KafkaSASLMechanism    string `json:"saslMechanism,omitempty"`
-	KafkaDisableTLS       bool   `json:"disableTLS,omitempty"`
 	KafkaTopicPrefix      string `json:"topicPrefix,omitempty"`
 	KafkaCreateTopics     bool   `json:"createTopics,omitempty"`
 	CACert                string `json:"caCert,omitempty"`
@@ -91,6 +93,10 @@ type ConnectorConfig struct {
 	ClickHouseAddresses  []string `json:"addresses,omitempty"`
 	ClickHouseIsInsecure bool     `json:"isInsecure,omitempty"`
 
+	// VeloDB:
+	VeloDBQueryPort      int32 `json:"queryPort,omitempty"`
+	VeloDBStreamLoadPort int32 `json:"streamLoadPort,omitempty"`
+
 	// Redis:
 	RedisDatabase        redisDatabase `json:"database,omitempty"`
 	RedisTLS             bool          `json:"tls,omitempty"`
@@ -98,8 +104,8 @@ type ConnectorConfig struct {
 	RedisMaxStreamLength int64         `json:"maxStreamLength,omitempty"`
 }
 
-// redisDatabase is Redis's database index. ClickHouse returns its database name as a string under the same key, which
-// decodes as 0.
+// redisDatabase is Redis's database index. ClickHouse and VeloDB return a database name as a string under the same
+// key, which decodes as 0.
 type redisDatabase int32
 
 func (d *redisDatabase) UnmarshalJSON(data []byte) error {

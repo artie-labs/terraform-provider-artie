@@ -62,6 +62,7 @@ var supportedConnectorTypes = []string{
 	string(openapi.EnumsConnectorSlugS3),
 	string(openapi.EnumsConnectorSlugSmbShare),
 	string(openapi.EnumsConnectorSlugSnowflake),
+	string(openapi.EnumsConnectorSlugVelodb),
 }
 
 func NewConnectorResource() resource.Resource {
@@ -422,6 +423,18 @@ func (r *ConnectorResource) Schema(ctx context.Context, req resource.SchemaReque
 					"stream_prefix": schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString(""), Validators: []validator.String{stringvalidator.LengthAtLeast(1)}, MarkdownDescription: "Gives each table a stream of its own, named like a Kafka topic with this as the prefix, such as `<prefix>.<schema>.<table>` for a PostgreSQL source. You create each stream."},
 				},
 			},
+			"velodb_config": schema.SingleNestedAttribute{
+				MarkdownDescription: "This should be filled out if the connector type is `velodb` (VeloDB or Apache Doris). VeloDB destinations must be enabled for your account.",
+				Optional:            true,
+				Attributes: withWriteOnlySecrets([]string{"password"}, map[string]schema.Attribute{
+					"host":             schema.StringAttribute{Required: true, MarkdownDescription: "The hostname of the frontend."},
+					"query_port":       schema.Int32Attribute{Required: true, Validators: []validator.Int32{int32validator.Between(1, math.MaxUint16)}, MarkdownDescription: "The frontend's MySQL protocol port. The default for Apache Doris is 9030."},
+					"stream_load_port": schema.Int32Attribute{Required: true, Validators: []validator.Int32{int32validator.Between(1, math.MaxUint16)}, MarkdownDescription: "The frontend's HTTP port, which we load data through with Stream Load. The default for Apache Doris is 8030."},
+					"username":         schema.StringAttribute{Required: true, MarkdownDescription: "The username of the service account we should use to connect."},
+					"password":         schema.StringAttribute{Optional: true, Computed: true, Sensitive: true, Default: stringdefault.StaticString(""), MarkdownDescription: "The password of the service account. We recommend storing this in a secret manager and referencing it via a *sensitive* Terraform variable, instead of putting it in plaintext in your Terraform config file."},
+					"disable_tls":      schema.BoolAttribute{Optional: true, Computed: true, Default: booldefault.StaticBool(false), MarkdownDescription: "Set to `true` to connect without TLS."},
+				}),
+			},
 			"documentdb_config": schema.SingleNestedAttribute{
 				MarkdownDescription: "This should be filled out if the connector type is `documentdb`.",
 				Optional:            true,
@@ -777,6 +790,10 @@ func (r *ConnectorResource) ValidateConfig(ctx context.Context, req resource.Val
 	case string(openapi.EnumsConnectorSlugKinesis):
 		if configData.KinesisConfig == nil {
 			resp.Diagnostics.AddError("kinesis_config is required", "Please provide `kinesis_config` inside `connector`.")
+		}
+	case string(openapi.EnumsConnectorSlugVelodb):
+		if configData.VeloDBConfig == nil {
+			resp.Diagnostics.AddError("velodb_config is required", "Please provide `velodb_config` inside `connector`.")
 		}
 	case string(openapi.EnumsConnectorSlugDocumentdb):
 		if configData.DocumentDBConfig == nil {

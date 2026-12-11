@@ -40,6 +40,7 @@ type Connector struct {
 	KafkaConfig       *KafkaSharedConfig       `tfsdk:"kafka_config"`
 	RedisConfig       *RedisSharedConfig       `tfsdk:"redis_config"`
 	KinesisConfig     *KinesisSharedConfig     `tfsdk:"kinesis_config"`
+	VeloDBConfig      *VeloDBSharedConfig      `tfsdk:"velodb_config"`
 	DocumentDBConfig  *DocumentDBSharedConfig  `tfsdk:"documentdb_config"`
 	ClickHouseConfig  *ClickHouseSharedConfig  `tfsdk:"clickhouse_config"`
 
@@ -97,6 +98,8 @@ func (c Connector) sharedConfig() (ConnectorConfig, error) {
 		sharedConfig = c.RedisConfig.ToAPIModel()
 	case openapi.EnumsConnectorSlugKinesis:
 		sharedConfig = c.KinesisConfig.ToAPIModel()
+	case openapi.EnumsConnectorSlugVelodb:
+		sharedConfig = c.VeloDBConfig.ToAPIModel()
 	case openapi.EnumsConnectorSlugDocumentdb:
 		sharedConfig = c.DocumentDBConfig.ToAPIModel()
 	case openapi.EnumsConnectorSlugClickhouse:
@@ -286,6 +289,8 @@ func ConnectorFromAPIModel(apiModel openapi.PayloadsFullConnector, prior Connect
 		connector.RedisConfig = RedisSharedConfigFromAPIModel(config)
 	case openapi.EnumsConnectorSlugKinesis:
 		connector.KinesisConfig = KinesisSharedConfigFromAPIModel(config)
+	case openapi.EnumsConnectorSlugVelodb:
+		connector.VeloDBConfig = VeloDBSharedConfigFromAPIModel(config)
 	case openapi.EnumsConnectorSlugDocumentdb:
 		connector.DocumentDBConfig = DocumentDBSharedConfigFromAPIModel(config)
 	case openapi.EnumsConnectorSlugClickhouse:
@@ -875,7 +880,7 @@ func (k KafkaSharedConfig) ToAPIModel() ConnectorConfig {
 		Password:              writeOnlyOr(k.PasswordWO, k.Password),
 		AWSRoleARN:            k.RoleARN.ValueString(),
 		AWSExternalID:         k.ExternalID.ValueString(),
-		KafkaDisableTLS:       k.DisableTLS.ValueBool(),
+		DisableTLS:            k.DisableTLS.ValueBool(),
 		CACert:                k.CACert.ValueString(),
 		ClientCert:            k.ClientCert.ValueString(),
 		ClientKey:             writeOnlyOr(k.ClientKeyWO, k.ClientKey),
@@ -892,7 +897,7 @@ func KafkaSharedConfigFromAPIModel(apiModel ConnectorConfig) *KafkaSharedConfig 
 		Password:         types.StringValue(apiModel.Password),
 		RoleARN:          types.StringValue(apiModel.AWSRoleARN),
 		ExternalID:       types.StringValue(apiModel.AWSExternalID),
-		DisableTLS:       types.BoolValue(apiModel.KafkaDisableTLS),
+		DisableTLS:       types.BoolValue(apiModel.DisableTLS),
 		CACert:           types.StringValue(apiModel.CACert),
 		ClientCert:       types.StringValue(apiModel.ClientCert),
 		ClientKey:        types.StringValue(apiModel.ClientKey),
@@ -964,6 +969,39 @@ func KinesisSharedConfigFromAPIModel(apiModel ConnectorConfig) *KinesisSharedCon
 		ExternalID:   types.StringValue(apiModel.AWSExternalID),
 		StreamName:   types.StringValue(apiModel.KinesisStreamName),
 		StreamPrefix: types.StringValue(apiModel.KinesisStreamPrefix),
+	}
+}
+
+type VeloDBSharedConfig struct {
+	Host              types.String `tfsdk:"host"`
+	QueryPort         types.Int32  `tfsdk:"query_port"`
+	StreamLoadPort    types.Int32  `tfsdk:"stream_load_port"`
+	Username          types.String `tfsdk:"username"`
+	Password          types.String `tfsdk:"password"`
+	PasswordWO        types.String `tfsdk:"password_wo"`
+	PasswordWOVersion types.Int64  `tfsdk:"password_wo_version"`
+	DisableTLS        types.Bool   `tfsdk:"disable_tls"`
+}
+
+func (v VeloDBSharedConfig) ToAPIModel() ConnectorConfig {
+	return ConnectorConfig{
+		Host:                 v.Host.ValueString(),
+		VeloDBQueryPort:      v.QueryPort.ValueInt32(),
+		VeloDBStreamLoadPort: v.StreamLoadPort.ValueInt32(),
+		Username:             v.Username.ValueString(),
+		Password:             writeOnlyOr(v.PasswordWO, v.Password),
+		DisableTLS:           v.DisableTLS.ValueBool(),
+	}
+}
+
+func VeloDBSharedConfigFromAPIModel(apiModel ConnectorConfig) *VeloDBSharedConfig {
+	return &VeloDBSharedConfig{
+		Host:           types.StringValue(apiModel.Host),
+		QueryPort:      types.Int32Value(apiModel.VeloDBQueryPort),
+		StreamLoadPort: types.Int32Value(apiModel.VeloDBStreamLoadPort),
+		Username:       types.StringValue(apiModel.Username),
+		Password:       types.StringValue(apiModel.Password),
+		DisableTLS:     types.BoolValue(apiModel.DisableTLS),
 	}
 }
 

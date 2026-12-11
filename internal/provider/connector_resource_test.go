@@ -582,3 +582,28 @@ func TestConnectorValidateConfigKinesis(t *testing.T) {
 		assert.NotEmpty(t, validateConnectorThroughServer(t, map[string]attr.Value{"type": types.StringValue("kinesis")}, true))
 	}
 }
+
+func TestConnectorValidateConfigVeloDB(t *testing.T) {
+	veloDB := func(password, passwordWO types.String) map[string]attr.Value {
+		return map[string]attr.Value{
+			"type":                           types.StringValue("velodb"),
+			"velodb_config.host":             types.StringValue("doris.example.com"),
+			"velodb_config.query_port":       types.Int32Value(9030),
+			"velodb_config.stream_load_port": types.Int32Value(8030),
+			"velodb_config.username":         types.StringValue("artie"),
+			"velodb_config.password":         password,
+			"velodb_config.password_wo":      passwordWO,
+		}
+	}
+	{
+		// The password is optional, and conflicts with password_wo
+		assert.Empty(t, validateConnectorThroughServer(t, veloDB(types.StringValue("p"), types.StringNull()), true))
+		assert.Empty(t, validateConnectorThroughServer(t, veloDB(types.StringNull(), types.StringValue("p")), true))
+		assert.Empty(t, validateConnectorThroughServer(t, veloDB(types.StringNull(), types.StringNull()), true))
+		assert.NotEmpty(t, validateConnectorThroughServer(t, veloDB(types.StringValue("p"), types.StringValue("p")), true))
+	}
+	{
+		// velodb_config is required
+		assert.NotEmpty(t, validateConnectorThroughServer(t, map[string]attr.Value{"type": types.StringValue("velodb")}, true))
+	}
+}

@@ -176,7 +176,7 @@ resource "artie_connector" "fsx_log_backups" {
 
 ### Required
 
-- `type` (String) The type of connector. This must be one of the following: `api`, `bigquery`, `clickhouse`, `cockroach`, `databricks`, `delta`, `documentdb`, `dynamodb`, `gcs`, `iceberg`, `kafka`, `keyspaces`, `kinesis`, `mongodb`, `motherduck`, `mssql`, `mysql`, `oracle`, `planetscale`, `postgresql`, `redis`, `redshift`, `s3`, `smb_share`, `snowflake`.
+- `type` (String) The type of connector. This must be one of the following: `api`, `bigquery`, `clickhouse`, `cockroach`, `databricks`, `delta`, `documentdb`, `dynamodb`, `gcs`, `iceberg`, `kafka`, `keyspaces`, `kinesis`, `mongodb`, `motherduck`, `mssql`, `mysql`, `oracle`, `planetscale`, `postgresql`, `redis`, `redshift`, `s3`, `smb_share`, `snowflake`, `velodb`.
 
 ### Optional
 
@@ -210,6 +210,7 @@ resource "artie_connector" "fsx_log_backups" {
 - `snapshot_private_link_uuid` (String) This can point to an `artie_private_link` resource if we should reach the read replica used for snapshots through AWS PrivateLink. With a link set, we connect to the replica through the link's DNS entry and `snapshot_host` is kept as configured. This can't be combined with `ssh_tunnel_uuid`; leaving it out while `ssh_tunnel_uuid` is set removes the PrivateLink. Supported for `cockroach`, `mssql`, `mysql` (not with IAM authentication), `oracle`, and `postgresql`. `mongodb` is rejected at plan time, and other types fail when applied. Leaving this out keeps the current PrivateLink, whether it was set in the Artie UI or by Terraform, so set it to `""` to detach the connector before destroying its `artie_private_link`.
 - `snowflake_config` (Attributes) This should be filled out if the connector type is `snowflake`. (see [below for nested schema](#nestedatt--snowflake_config))
 - `ssh_tunnel_uuid` (String) This can point to an `artie_ssh_tunnel` resource if you need us to use an SSH tunnel to connect. This can't be combined with a PrivateLink; leaving it out while one is set removes the SSH tunnel.
+- `velodb_config` (Attributes) This should be filled out if the connector type is `velodb` (VeloDB or Apache Doris). VeloDB destinations must be enabled for your account. (see [below for nested schema](#nestedatt--velodb_config))
 
 ### Read-Only
 
@@ -634,6 +635,24 @@ Optional:
 - `private_key` (String, Sensitive) The private key for the service account we should use to connect to Snowflake. We recommend using this instead of `password`. To keep it out of Terraform state, use `private_key_wo` instead.
 - `private_key_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) A write-only alternative to `private_key` that Terraform never stores in plan or state. Requires Terraform 1.11 or later. Terraform can't see changes to it, so change `private_key_wo_version` to send a new value; otherwise a new value is only sent with the next update made for another reason.
 - `private_key_wo_version` (Number) Change this (for example, increment it) to send a new `private_key_wo`. Requires `private_key_wo`.
+
+
+<a id="nestedatt--velodb_config"></a>
+### Nested Schema for `velodb_config`
+
+Required:
+
+- `host` (String) The hostname of the frontend.
+- `query_port` (Number) The frontend's MySQL protocol port. The default for Apache Doris is 9030.
+- `stream_load_port` (Number) The frontend's HTTP port, which we load data through with Stream Load. The default for Apache Doris is 8030.
+- `username` (String) The username of the service account we should use to connect.
+
+Optional:
+
+- `disable_tls` (Boolean) Set to `true` to connect without TLS.
+- `password` (String, Sensitive) The password of the service account. We recommend storing this in a secret manager and referencing it via a *sensitive* Terraform variable, instead of putting it in plaintext in your Terraform config file. To keep it out of Terraform state, use `password_wo` instead.
+- `password_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) A write-only alternative to `password` that Terraform never stores in plan or state. Requires Terraform 1.11 or later. Terraform can't see changes to it, so change `password_wo_version` to send a new value; otherwise a new value is only sent with the next update made for another reason.
+- `password_wo_version` (Number) Change this (for example, increment it) to send a new `password_wo`. Requires `password_wo`.
 
 ## Import
 
