@@ -525,6 +525,30 @@ func TestFlushConfigFromAPIModel(t *testing.T) {
 	}
 }
 
+func TestPipelineFromAPIModel_PartialFlushRules(t *testing.T) {
+	apiModel := openapi.PayloadsFullPipeline{
+		Uuid:   uuid.New(),
+		Name:   "test",
+		Tables: []openapi.PayloadsTable{},
+		AdvancedSettings: openapi.PayloadsPipelineAdvancedSettings{
+			BufferRows: ptr(5000),
+		},
+	}
+
+	pipeline, diags := PipelineFromAPIModel(t.Context(), apiModel)
+	assert.False(t, diags.HasError(), "unexpected diags: %v", diags)
+	flushConfig, diags := buildFlushConfig(t.Context(), pipeline.FlushConfig)
+	assert.False(t, diags.HasError(), "unexpected diags: %v", diags)
+	assert.Equal(t, int64(5000), flushConfig.BufferRows.ValueInt64())
+	assert.True(t, flushConfig.FlushIntervalSeconds.IsNull())
+	assert.True(t, flushConfig.FlushSizeKB.IsNull())
+
+	// With none of them set, flush_rules is a typed null, which the schema accepts.
+	pipeline, diags = PipelineFromAPIModel(t.Context(), openapi.PayloadsFullPipeline{Uuid: uuid.New(), Name: "test", Tables: []openapi.PayloadsTable{}})
+	assert.False(t, diags.HasError(), "unexpected diags: %v", diags)
+	assert.Equal(t, types.ObjectNull(flushAttrTypes), pipeline.FlushConfig)
+}
+
 func TestPipelineToAPIModel_UnknownSettingsAreOmitted(t *testing.T) {
 	// On create, an optional+computed setting the config leaves out is unknown. It must be omitted so the API applies
 	// its default (e.g. includeArtieUpdatedAtColumn defaults to true), not sent as false or "".

@@ -372,7 +372,7 @@ func PipelineFromAPIModel(ctx context.Context, apiModel openapi.PayloadsFullPipe
 
 	destinationConfig := PipelineDestinationConfigFromAPIModel(apiModel.SpecificDestCfg)
 
-	var flushConfig types.Object
+	flushConfig := types.ObjectNull(flushAttrTypes)
 	var dropDeletedColumns types.Bool
 	var softDeleteRows types.Bool
 	var includeArtieUpdatedAtColumn types.Bool
@@ -464,17 +464,12 @@ func PipelineFromAPIModel(ctx context.Context, apiModel openapi.PayloadsFullPipe
 	disableAlerts := boolPointerValueOrFalse(settings.DisableAlerts)
 	databricksAutoLiquidClustering := boolPointerValueOrFalse(settings.DatabricksAutoLiquidClustering)
 	databricksDisableVariantShredding := boolPointerValueOrFalse(settings.DatabricksDisableVariantShredding)
-	flushConfigMap := map[string]attr.Value{}
-	if settings.FlushIntervalSeconds != nil {
-		flushConfigMap["flush_interval_seconds"] = types.Int64Value(int64(*settings.FlushIntervalSeconds))
-	}
-	if settings.BufferRows != nil {
-		flushConfigMap["buffer_rows"] = types.Int64Value(int64(*settings.BufferRows))
-	}
-	if settings.FlushSizeKb != nil {
-		flushConfigMap["flush_size_kb"] = types.Int64Value(int64(*settings.FlushSizeKb))
-	}
-	if len(flushConfigMap) > 0 {
+	if settings.FlushIntervalSeconds != nil || settings.BufferRows != nil || settings.FlushSizeKb != nil {
+		flushConfigMap := map[string]attr.Value{
+			"flush_interval_seconds": intPointerToInt64Value(settings.FlushIntervalSeconds),
+			"buffer_rows":            intPointerToInt64Value(settings.BufferRows),
+			"flush_size_kb":          intPointerToInt64Value(settings.FlushSizeKb),
+		}
 		var flushConfigDiags diag.Diagnostics
 		flushConfig, flushConfigDiags = types.ObjectValue(flushAttrTypes, flushConfigMap)
 		diags.Append(flushConfigDiags...)
