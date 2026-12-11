@@ -176,7 +176,7 @@ resource "artie_connector" "fsx_log_backups" {
 
 ### Required
 
-- `type` (String) The type of connector. This must be one of the following: `api`, `bigquery`, `clickhouse`, `cockroach`, `databricks`, `delta`, `documentdb`, `dynamodb`, `gcs`, `iceberg`, `kafka`, `keyspaces`, `mongodb`, `motherduck`, `mssql`, `mysql`, `oracle`, `planetscale`, `postgresql`, `redis`, `redshift`, `s3`, `smb_share`, `snowflake`.
+- `type` (String) The type of connector. This must be one of the following: `api`, `bigquery`, `clickhouse`, `cockroach`, `databricks`, `delta`, `documentdb`, `dynamodb`, `gcs`, `iceberg`, `kafka`, `keyspaces`, `kinesis`, `mongodb`, `motherduck`, `mssql`, `mysql`, `oracle`, `planetscale`, `postgresql`, `redis`, `redshift`, `s3`, `smb_share`, `snowflake`.
 
 ### Optional
 
@@ -193,6 +193,7 @@ resource "artie_connector" "fsx_log_backups" {
 - `iceberg_config` (Attributes) This should be filled out if the connector type is `iceberg`. The `provider` field determines which additional fields are required: for `s3tables`, provide AWS credentials and bucket ARN; for `rest`, provide the catalog URI, warehouse, and authentication credentials. (see [below for nested schema](#nestedatt--iceberg_config))
 - `kafka_config` (Attributes) This should be filled out if the connector type is `kafka` (your own Kafka cluster, which we publish change events to). Kafka destinations must be enabled for your account. (see [below for nested schema](#nestedatt--kafka_config))
 - `keyspaces_config` (Attributes) This should be filled out if the connector type is `keyspaces`. You must provide either `role_arn` (for IAM role assumption) or both `access_key_id` and `secret_access_key` (for static credentials). (see [below for nested schema](#nestedatt--keyspaces_config))
+- `kinesis_config` (Attributes) This should be filled out if the connector type is `kinesis` (your own Kinesis streams, which we publish change events to). Kinesis destinations must be enabled for your account. Set exactly one of `stream_name` or `stream_prefix`. (see [below for nested schema](#nestedatt--kinesis_config))
 - `mongodb_config` (Attributes) This should be filled out if the connector type is `mongodb`. (see [below for nested schema](#nestedatt--mongodb_config))
 - `motherduck_config` (Attributes) This should be filled out if the connector type is `motherduck`. (see [below for nested schema](#nestedatt--motherduck_config))
 - `mssql_config` (Attributes) This should be filled out if the connector type is `mssql`. (see [below for nested schema](#nestedatt--mssql_config))
@@ -419,6 +420,21 @@ Optional:
 - `secret_access_key` (String, Sensitive) The AWS Secret Access Key for connecting to Amazon Keyspaces. Required if `role_arn` is not set. We recommend storing this in a secret manager and referencing it via a *sensitive* Terraform variable, instead of putting it in plaintext in your Terraform config file. To keep it out of Terraform state, use `secret_access_key_wo` instead.
 - `secret_access_key_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) A write-only alternative to `secret_access_key` that Terraform never stores in plan or state. Requires Terraform 1.11 or later. Terraform can't see changes to it, so change `secret_access_key_wo_version` to send a new value; otherwise a new value is only sent with the next update made for another reason.
 - `secret_access_key_wo_version` (Number) Change this (for example, increment it) to send a new `secret_access_key_wo`. Requires `secret_access_key_wo`.
+
+
+<a id="nestedatt--kinesis_config"></a>
+### Nested Schema for `kinesis_config`
+
+Required:
+
+- `external_id` (String) The external ID in the role's trust policy.
+- `region` (String) The AWS region of the streams, such as `us-east-1`.
+- `role_arn` (String) The ARN of the IAM role we assume to write to the streams.
+
+Optional:
+
+- `stream_name` (String) The stream we publish every table to. You create it.
+- `stream_prefix` (String) Gives each table a stream of its own, named like a Kafka topic with this as the prefix, such as `<prefix>.<schema>.<table>` for a PostgreSQL source. You create each stream.
 
 
 <a id="nestedatt--mongodb_config"></a>

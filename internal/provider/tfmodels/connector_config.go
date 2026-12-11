@@ -48,8 +48,12 @@ type ConnectorConfig struct {
 	// Dynamo:
 	DynamoStreamArn string `json:"streamsArn"`
 
-	// S3, Keyspaces:
+	// S3, Keyspaces, Kinesis:
 	AWSRegion string `json:"awsRegion"`
+
+	// Kinesis:
+	KinesisStreamName   string `json:"streamName,omitempty"`
+	KinesisStreamPrefix string `json:"streamPrefix,omitempty"`
 
 	// SMB share:
 	SMBPath string `json:"path,omitempty"`

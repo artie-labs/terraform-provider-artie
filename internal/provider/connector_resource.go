@@ -49,6 +49,7 @@ var supportedConnectorTypes = []string{
 	string(openapi.EnumsConnectorSlugIceberg),
 	string(openapi.EnumsConnectorSlugKafka),
 	string(openapi.EnumsConnectorSlugKeyspaces),
+	string(openapi.EnumsConnectorSlugKinesis),
 	string(openapi.EnumsConnectorSlugMongodb),
 	string(openapi.EnumsConnectorSlugMotherduck),
 	string(openapi.EnumsConnectorSlugMssql),
@@ -410,6 +411,17 @@ func (r *ConnectorResource) Schema(ctx context.Context, req resource.SchemaReque
 					"max_stream_length": schema.Int64Attribute{Optional: true, Computed: true, Default: int64default.StaticInt64(0), Validators: []validator.Int64{int64validator.AtLeast(0)}, MarkdownDescription: "Trims each stream to approximately this many entries. `0` never trims."},
 				}),
 			},
+			"kinesis_config": schema.SingleNestedAttribute{
+				MarkdownDescription: "This should be filled out if the connector type is `kinesis` (your own Kinesis streams, which we publish change events to). Kinesis destinations must be enabled for your account. Set exactly one of `stream_name` or `stream_prefix`.",
+				Optional:            true,
+				Attributes: map[string]schema.Attribute{
+					"region":        schema.StringAttribute{Required: true, MarkdownDescription: "The AWS region of the streams, such as `us-east-1`."},
+					"role_arn":      schema.StringAttribute{Required: true, MarkdownDescription: "The ARN of the IAM role we assume to write to the streams."},
+					"external_id":   schema.StringAttribute{Required: true, MarkdownDescription: "The external ID in the role's trust policy."},
+					"stream_name":   schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString(""), Validators: []validator.String{stringvalidator.LengthAtLeast(1), stringvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("stream_prefix"))}, MarkdownDescription: "The stream we publish every table to. You create it."},
+					"stream_prefix": schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString(""), Validators: []validator.String{stringvalidator.LengthAtLeast(1)}, MarkdownDescription: "Gives each table a stream of its own, named like a Kafka topic with this as the prefix, such as `<prefix>.<schema>.<table>` for a PostgreSQL source. You create each stream."},
+				},
+			},
 			"documentdb_config": schema.SingleNestedAttribute{
 				MarkdownDescription: "This should be filled out if the connector type is `documentdb`.",
 				Optional:            true,
@@ -761,6 +773,10 @@ func (r *ConnectorResource) ValidateConfig(ctx context.Context, req resource.Val
 	case string(openapi.EnumsConnectorSlugRedis):
 		if configData.RedisConfig == nil {
 			resp.Diagnostics.AddError("redis_config is required", "Please provide `redis_config` inside `connector`.")
+		}
+	case string(openapi.EnumsConnectorSlugKinesis):
+		if configData.KinesisConfig == nil {
+			resp.Diagnostics.AddError("kinesis_config is required", "Please provide `kinesis_config` inside `connector`.")
 		}
 	case string(openapi.EnumsConnectorSlugDocumentdb):
 		if configData.DocumentDBConfig == nil {
