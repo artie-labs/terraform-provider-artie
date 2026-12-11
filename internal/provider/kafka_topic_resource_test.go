@@ -10,11 +10,14 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
+	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -67,6 +70,38 @@ func TestKafkaTopicRetentionMSValidator(t *testing.T) {
 	assert.False(t, validate(0))
 	assert.False(t, validate(-2))
 	assert.False(t, validate(kafkaTopicMinRetentionMS-1))
+}
+
+func TestKafkaTopicConfigEntriesKeys(t *testing.T) {
+	ctx := t.Context()
+	schemaResp := &resource.SchemaResponse{}
+	(&KafkaTopicResource{}).Schema(ctx, resource.SchemaRequest{}, schemaResp)
+	modifyPlan := func(prior, planned map[string]string) diag.Diagnostics {
+		state := tfsdk.State{Schema: schemaResp.Schema, Raw: tftypes.NewValue(schemaResp.Schema.Type().TerraformType(ctx), nil)}
+		plan := tfsdk.Plan{Schema: schemaResp.Schema, Raw: tftypes.NewValue(schemaResp.Schema.Type().TerraformType(ctx), nil)}
+		var diags diag.Diagnostics
+		for _, attr := range []string{"cluster_uuid", "topic"} {
+			if prior != nil {
+				diags.Append(state.SetAttribute(ctx, path.Root(attr), "x")...)
+			}
+			diags.Append(plan.SetAttribute(ctx, path.Root(attr), "x")...)
+		}
+		if prior != nil {
+			diags.Append(state.SetAttribute(ctx, path.Root("config_entries"), prior)...)
+		}
+		diags.Append(plan.SetAttribute(ctx, path.Root("config_entries"), planned)...)
+		require.False(t, diags.HasError(), diags)
+		resp := &resource.ModifyPlanResponse{Plan: plan}
+		(&KafkaTopicResource{}).ModifyPlan(ctx, resource.ModifyPlanRequest{State: state, Plan: plan}, resp)
+		return resp.Diagnostics
+	}
+
+	assert.Empty(t, modifyPlan(nil, map[string]string{"cleanup.policy": "compact", "max.message.bytes": "1", "min.insync.replicas": "2", "retention.bytes": "1"}))
+	// The API rejects any other key when it creates a topic, including on a replace.
+	assert.True(t, modifyPlan(nil, map[string]string{"segment.bytes": "1"}).HasError())
+	assert.True(t, modifyPlan(map[string]string{"cleanup.policy": "compact"}, map[string]string{"segment.bytes": "1"}).HasError())
+	// Config entries an imported topic adopted aren't sent, so they're left alone.
+	assert.Empty(t, modifyPlan(map[string]string{"segment.bytes": "1"}, map[string]string{"segment.bytes": "1"}))
 }
 
 func TestLocalRetentionError(t *testing.T) {
