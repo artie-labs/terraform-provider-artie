@@ -534,6 +534,32 @@ func TestNewConnectorTypesAPIModelRoundTrip(t *testing.T) {
 		assert.NotContains(t, config, "database")
 	}
 	{
+		// Kinesis with one stream for every table
+		connector, config := roundTripSharedConfig(t, "kinesis", `{"awsRegion": "us-east-1", "awsRoleARN": "arn:aws:iam::123456789012:role/artie", "awsExternalID": "ext", "streamName": "cdc"}`, Connector{})
+		require.NotNil(t, connector.KinesisConfig)
+		assert.Equal(t, "us-east-1", connector.KinesisConfig.Region.ValueString())
+		assert.Equal(t, "arn:aws:iam::123456789012:role/artie", connector.KinesisConfig.RoleARN.ValueString())
+		assert.Equal(t, "ext", connector.KinesisConfig.ExternalID.ValueString())
+		assert.Equal(t, "cdc", connector.KinesisConfig.StreamName.ValueString())
+		assert.Equal(t, "", connector.KinesisConfig.StreamPrefix.ValueString())
+
+		assert.Equal(t, "us-east-1", config["awsRegion"])
+		assert.Equal(t, "arn:aws:iam::123456789012:role/artie", config["awsRoleARN"])
+		assert.Equal(t, "ext", config["awsExternalID"])
+		assert.Equal(t, "cdc", config["streamName"])
+		assert.NotContains(t, config, "streamPrefix")
+	}
+	{
+		// Kinesis with a stream per table: the API returns an empty streamName, which isn't sent back
+		connector, config := roundTripSharedConfig(t, "kinesis", `{"awsRegion": "us-east-1", "awsRoleARN": "arn:aws:iam::123456789012:role/artie", "awsExternalID": "ext", "streamName": "", "streamPrefix": "cdc"}`, Connector{})
+		require.NotNil(t, connector.KinesisConfig)
+		assert.Equal(t, "", connector.KinesisConfig.StreamName.ValueString())
+		assert.Equal(t, "cdc", connector.KinesisConfig.StreamPrefix.ValueString())
+
+		assert.NotContains(t, config, "streamName")
+		assert.Equal(t, "cdc", config["streamPrefix"])
+	}
+	{
 		// DocumentDB
 		prior := Connector{Type: types.StringValue("documentdb"), DocumentDBConfig: &DocumentDBSharedConfig{Password: types.StringValue("secret")}}
 		connector, config := roundTripSharedConfig(t, "documentdb", `{"host": "docdb.example.com", "port": 27017, "user": "artie", "password": "secret", "disableSSL": true}`, prior)

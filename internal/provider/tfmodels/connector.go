@@ -39,6 +39,7 @@ type Connector struct {
 	PlanetScaleConfig *PlanetScaleSharedConfig `tfsdk:"planetscale_config"`
 	KafkaConfig       *KafkaSharedConfig       `tfsdk:"kafka_config"`
 	RedisConfig       *RedisSharedConfig       `tfsdk:"redis_config"`
+	KinesisConfig     *KinesisSharedConfig     `tfsdk:"kinesis_config"`
 	DocumentDBConfig  *DocumentDBSharedConfig  `tfsdk:"documentdb_config"`
 	ClickHouseConfig  *ClickHouseSharedConfig  `tfsdk:"clickhouse_config"`
 
@@ -94,6 +95,8 @@ func (c Connector) sharedConfig() (ConnectorConfig, error) {
 		sharedConfig = c.KafkaConfig.ToAPIModel()
 	case openapi.EnumsConnectorSlugRedis:
 		sharedConfig = c.RedisConfig.ToAPIModel()
+	case openapi.EnumsConnectorSlugKinesis:
+		sharedConfig = c.KinesisConfig.ToAPIModel()
 	case openapi.EnumsConnectorSlugDocumentdb:
 		sharedConfig = c.DocumentDBConfig.ToAPIModel()
 	case openapi.EnumsConnectorSlugClickhouse:
@@ -281,6 +284,8 @@ func ConnectorFromAPIModel(apiModel openapi.PayloadsFullConnector, prior Connect
 		connector.KafkaConfig = KafkaSharedConfigFromAPIModel(config)
 	case openapi.EnumsConnectorSlugRedis:
 		connector.RedisConfig = RedisSharedConfigFromAPIModel(config)
+	case openapi.EnumsConnectorSlugKinesis:
+		connector.KinesisConfig = KinesisSharedConfigFromAPIModel(config)
 	case openapi.EnumsConnectorSlugDocumentdb:
 		connector.DocumentDBConfig = DocumentDBSharedConfigFromAPIModel(config)
 	case openapi.EnumsConnectorSlugClickhouse:
@@ -931,6 +936,34 @@ func RedisSharedConfigFromAPIModel(apiModel ConnectorConfig) *RedisSharedConfig 
 		TLS:             types.BoolValue(apiModel.RedisTLS),
 		ClusterMode:     types.BoolValue(apiModel.RedisClusterMode),
 		MaxStreamLength: types.Int64Value(apiModel.RedisMaxStreamLength),
+	}
+}
+
+type KinesisSharedConfig struct {
+	Region       types.String `tfsdk:"region"`
+	RoleARN      types.String `tfsdk:"role_arn"`
+	ExternalID   types.String `tfsdk:"external_id"`
+	StreamName   types.String `tfsdk:"stream_name"`
+	StreamPrefix types.String `tfsdk:"stream_prefix"`
+}
+
+func (k KinesisSharedConfig) ToAPIModel() ConnectorConfig {
+	return ConnectorConfig{
+		AWSRegion:           k.Region.ValueString(),
+		AWSRoleARN:          k.RoleARN.ValueString(),
+		AWSExternalID:       k.ExternalID.ValueString(),
+		KinesisStreamName:   k.StreamName.ValueString(),
+		KinesisStreamPrefix: k.StreamPrefix.ValueString(),
+	}
+}
+
+func KinesisSharedConfigFromAPIModel(apiModel ConnectorConfig) *KinesisSharedConfig {
+	return &KinesisSharedConfig{
+		Region:       types.StringValue(apiModel.AWSRegion),
+		RoleARN:      types.StringValue(apiModel.AWSRoleARN),
+		ExternalID:   types.StringValue(apiModel.AWSExternalID),
+		StreamName:   types.StringValue(apiModel.KinesisStreamName),
+		StreamPrefix: types.StringValue(apiModel.KinesisStreamPrefix),
 	}
 }
 
