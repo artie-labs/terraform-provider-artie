@@ -560,6 +560,34 @@ func TestNewConnectorTypesAPIModelRoundTrip(t *testing.T) {
 		assert.Equal(t, "cdc", config["streamPrefix"])
 	}
 	{
+		// VeloDB: a masked password is kept from prior, and the database name the API returns isn't read or sent
+		prior := Connector{Type: types.StringValue("velodb"), VeloDBConfig: &VeloDBSharedConfig{Password: types.StringValue("real-password")}}
+		connector, config := roundTripSharedConfig(t, "velodb", `{"host": "doris.example.com", "queryPort": 9030, "streamLoadPort": 8030, "username": "artie", "password": "********", "disableTLS": true, "database": ""}`, prior)
+		require.NotNil(t, connector.VeloDBConfig)
+		assert.Equal(t, "doris.example.com", connector.VeloDBConfig.Host.ValueString())
+		assert.Equal(t, int32(9030), connector.VeloDBConfig.QueryPort.ValueInt32())
+		assert.Equal(t, int32(8030), connector.VeloDBConfig.StreamLoadPort.ValueInt32())
+		assert.Equal(t, "artie", connector.VeloDBConfig.Username.ValueString())
+		assert.Equal(t, "real-password", connector.VeloDBConfig.Password.ValueString())
+		assert.True(t, connector.VeloDBConfig.DisableTLS.ValueBool())
+
+		assert.Equal(t, "doris.example.com", config["host"])
+		assert.InDelta(t, 9030, config["queryPort"], 0)
+		assert.InDelta(t, 8030, config["streamLoadPort"], 0)
+		assert.Equal(t, "artie", config["username"])
+		assert.Equal(t, "real-password", config["password"])
+		assert.Equal(t, true, config["disableTLS"])
+		// A number here would fail to decode into VeloDB's string database field
+		assert.NotContains(t, config, "database")
+	}
+	{
+		// VeloDB with TLS left on omits disableTLS, which the API reads as false
+		connector, config := roundTripSharedConfig(t, "velodb", `{"host": "doris.example.com", "queryPort": 9030, "streamLoadPort": 8030, "username": "artie", "password": "", "disableTLS": false}`, Connector{})
+		require.NotNil(t, connector.VeloDBConfig)
+		assert.False(t, connector.VeloDBConfig.DisableTLS.ValueBool())
+		assert.NotContains(t, config, "disableTLS")
+	}
+	{
 		// DocumentDB
 		prior := Connector{Type: types.StringValue("documentdb"), DocumentDBConfig: &DocumentDBSharedConfig{Password: types.StringValue("secret")}}
 		connector, config := roundTripSharedConfig(t, "documentdb", `{"host": "docdb.example.com", "port": 27017, "user": "artie", "password": "secret", "disableSSL": true}`, prior)
