@@ -89,6 +89,7 @@ func SourceReaderTablesFromAPIModel(ctx context.Context, apiTablesConfig *openap
 
 type SourceReader struct {
 	UUID                            types.String `tfsdk:"uuid"`
+	APIBaseURL                      types.String `tfsdk:"api_base_url"`
 	Name                            types.String `tfsdk:"name"`
 	DataPlaneName                   types.String `tfsdk:"data_plane_name"`
 	ConnectorUUID                   types.String `tfsdk:"connector_uuid"`
@@ -266,6 +267,7 @@ func SourceReaderFromAPIModel(ctx context.Context, apiModel openapi.PayloadsSour
 
 	sourceReader := SourceReader{
 		UUID:                            types.StringValue(apiModel.Uuid.String()),
+		APIBaseURL:                      types.StringValue(lib.RemovePtr(apiModel.ApiBaseURL)),
 		Name:                            types.StringValue(apiModel.Name),
 		DataPlaneName:                   types.StringValue(apiModel.DataPlaneName),
 		ConnectorUUID:                   types.StringValue(apiModel.ConnectorUUID.String()),
