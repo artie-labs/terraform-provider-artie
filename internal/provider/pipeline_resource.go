@@ -289,8 +289,8 @@ func (r *PipelineResource) Schema(ctx context.Context, req resource.SchemaReques
 			},
 			"status_override": schema.StringAttribute{
 				Optional:            true,
-				MarkdownDescription: "Override the pipeline status after update. Currently only `paused` is supported. If set to `paused`, the pipeline will be paused instead of started after an update. This cannot be set on creation.",
-				Validators:          []validator.String{stringvalidator.OneOf("paused")},
+				MarkdownDescription: "Override the pipeline status after update. Must be `paused` or `transfer paused`. If set to `paused`, the pipeline will be paused instead of started after an update. If set to `transfer paused`, delivery to the destination is paused while the source reader keeps reading; changes are kept for the Kafka topic's retention (14 days by default). This cannot be set on creation.",
+				Validators:          []validator.String{stringvalidator.OneOf(string(openapi.EnumsPipelineStatusPaused), string(openapi.EnumsPipelineStatusTransferPaused))},
 			},
 			"static_columns": schema.ListNestedAttribute{
 				Optional:            true,
@@ -620,11 +620,11 @@ func (r *PipelineResource) Update(ctx context.Context, req resource.UpdateReques
 
 	r.SetStateData(ctx, &resp.State, &resp.Diagnostics, *updatedPipeline, planData.StatusOverride)
 
-	if planData.StatusOverride.ValueString() == "paused" {
+	if status, ok := statusAfterUpdate(planData.StatusOverride); ok {
 		if err := artieclient.CheckResponse(r.client.PipelineUpdateStatusWithResponse(ctx, updatedPipeline.Uuid.String(), openapi.RouterPipelineUpdateStatusRequest{
-			Status: openapi.EnumsPipelineStatusPaused,
+			Status: status,
 		})); err != nil {
-			resp.Diagnostics.AddError("Unable to pause Pipeline", err.Error())
+			resp.Diagnostics.AddError("Unable to set Pipeline status", err.Error())
 		}
 	} else {
 		if err := r.start(ctx, updatedPipeline.Uuid.String()); err != nil {
@@ -715,6 +715,16 @@ func (r *PipelineResource) validate(ctx context.Context, pipeline openapi.Payloa
 	}
 
 	return nil
+}
+
+// statusAfterUpdate returns the status to set after an update instead of starting the pipeline, if status_override asks for one.
+func statusAfterUpdate(statusOverride types.String) (openapi.EnumsPipelineStatus, bool) {
+	switch status := openapi.EnumsPipelineStatus(statusOverride.ValueString()); status {
+	case openapi.EnumsPipelineStatusPaused, openapi.EnumsPipelineStatusTransferPaused:
+		return status, true
+	default:
+		return "", false
+	}
 }
 
 func (r *PipelineResource) start(ctx context.Context, pipelineUUID string) error {
