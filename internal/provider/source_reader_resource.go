@@ -100,10 +100,10 @@ func (r *SourceReaderResource) Schema(ctx context.Context, req resource.SchemaRe
 					Attributes: map[string]schema.Attribute{
 						"name":                        schema.StringAttribute{Required: true, MarkdownDescription: "The name of the table in the source database."},
 						"schema":                      schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString(""), PlanModifiers: []planmodifier.String{stringplanmodifier.UseNonNullStateForUnknown()}, MarkdownDescription: "The name of the schema the table belongs to in the source database. This must be specified if your source database uses schemas (such as PostgreSQL), e.g. `public`. For a MongoDB source reader with `mongodb_deployment_scoped_mode` set to true, this is the collection's database."},
-						"is_partitioned":              schema.BoolAttribute{Optional: true, Computed: true, Default: booldefault.StaticBool(false), PlanModifiers: []planmodifier.Bool{boolplanmodifier.UseNonNullStateForUnknown()}, DeprecationMessage: "This field is deprecated and no longer used. It will be removed in a future version.", MarkdownDescription: "If the source table is partitioned, set this to true and we will ingest data from all of its partitions."},
+						"is_partitioned":              schema.BoolAttribute{Optional: true, Computed: true, Default: booldefault.StaticBool(false), PlanModifiers: []planmodifier.Bool{boolplanmodifier.UseNonNullStateForUnknown()}, Validators: []validator.Bool{deprecatedFalseBoolValidator{}}, DeprecationMessage: "This field is deprecated and ignored by the API. It will be removed in a future version.", MarkdownDescription: "Deprecated: this field is no longer used and is ignored by the API; it must be left unset or false. It will be removed in a future version."},
 						"columns_to_exclude":          schema.ListAttribute{Optional: true, ElementType: types.StringType, MarkdownDescription: "An optional list of columns to exclude from CDC events. This cannot be used if `columns_to_include` is also specified."},
 						"columns_to_include":          schema.ListAttribute{Optional: true, ElementType: types.StringType, MarkdownDescription: "An optional list of columns to include in CDC events. If not provided, all columns will be included. This cannot be used if `columns_to_exclude` is also specified."},
-						"child_partition_schema_name": schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString(""), PlanModifiers: []planmodifier.String{stringplanmodifier.UseNonNullStateForUnknown()}, DeprecationMessage: "This field is deprecated and no longer used. It will be removed in a future version.", MarkdownDescription: "If the source table is partitioned and its child partitions are in a different schema, this should specify the name of that schema."},
+						"child_partition_schema_name": schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString(""), PlanModifiers: []planmodifier.String{stringplanmodifier.UseNonNullStateForUnknown()}, Validators: []validator.String{deprecatedEmptyStringValidator{}}, DeprecationMessage: "This field is deprecated and ignored by the API. It will be removed in a future version.", MarkdownDescription: "Deprecated: this field is no longer used and is ignored by the API; it must be left unset or empty. It will be removed in a future version."},
 						"unify_across_schemas":        schema.BoolAttribute{Optional: true, Computed: true, PlanModifiers: []planmodifier.Bool{boolplanmodifier.UseNonNullStateForUnknown()}, MarkdownDescription: "This should be set to true for any tables that you intend to unify across schemas in any pipeline that uses this source reader. This is only applicable if the source reader has `enable_unify_across_schemas` set to true."},
 						"unify_across_databases":      schema.BoolAttribute{Optional: true, Computed: true, PlanModifiers: []planmodifier.Bool{boolplanmodifier.UseNonNullStateForUnknown()}, MarkdownDescription: "This should be set to true for any tables that you intend to unify across databases in any pipeline that uses this source reader. This is only applicable if the source reader has `enable_unify_across_databases` set to true and `databases_to_unify` filled."},
 					},
@@ -225,6 +225,56 @@ func supportsUnifyAcrossDatabases(method types.String) bool {
 		return true
 	}
 	return slices.Contains([]string{"change_tracking", "trn_log_backup"}, method.ValueString())
+}
+
+// deprecatedFalseBoolValidator rejects true on deprecated bool attributes the API no longer accepts,
+// so configs fail at validate/plan time instead of producing an inconsistent result after apply.
+type deprecatedFalseBoolValidator struct{}
+
+func (deprecatedFalseBoolValidator) Description(context.Context) string {
+	return "must be false because this field is deprecated and ignored by the API"
+}
+
+func (v deprecatedFalseBoolValidator) MarkdownDescription(ctx context.Context) string {
+	return v.Description(ctx)
+}
+
+func (deprecatedFalseBoolValidator) ValidateBool(_ context.Context, req validator.BoolRequest, resp *validator.BoolResponse) {
+	if req.ConfigValue.IsNull() || req.ConfigValue.IsUnknown() {
+		return
+	}
+	if req.ConfigValue.ValueBool() {
+		resp.Diagnostics.AddAttributeError(
+			req.Path,
+			"Deprecated attribute is ignored",
+			fmt.Sprintf("`%s` is deprecated and ignored by the Artie API. Remove it from your config or set it to false.", req.Path),
+		)
+	}
+}
+
+// deprecatedEmptyStringValidator rejects non-empty values on deprecated string attributes the API no longer accepts,
+// so configs fail at validate/plan time instead of producing an inconsistent result after apply.
+type deprecatedEmptyStringValidator struct{}
+
+func (deprecatedEmptyStringValidator) Description(context.Context) string {
+	return "must be empty because this field is deprecated and ignored by the API"
+}
+
+func (v deprecatedEmptyStringValidator) MarkdownDescription(ctx context.Context) string {
+	return v.Description(ctx)
+}
+
+func (deprecatedEmptyStringValidator) ValidateString(_ context.Context, req validator.StringRequest, resp *validator.StringResponse) {
+	if req.ConfigValue.IsNull() || req.ConfigValue.IsUnknown() {
+		return
+	}
+	if req.ConfigValue.ValueString() != "" {
+		resp.Diagnostics.AddAttributeError(
+			req.Path,
+			"Deprecated attribute is ignored",
+			fmt.Sprintf("`%s` is deprecated and ignored by the Artie API. Remove it from your config or leave it empty.", req.Path),
+		)
+	}
 }
 
 // archiveConnectorPlanModifier keeps the archive connector from state when it's left out of the config, except that the API
