@@ -207,12 +207,12 @@ func planPrivateLinkStringAttr(t *testing.T, attrName string, config, stateVal t
 	return plan, replace
 }
 
-func planPrivateLinkListAttr(t *testing.T, attrName string, config, stateVal types.List, status openapi.EnumsPrivateLinkConnectionStatus, vpcEndpointID string) (types.List, bool) {
+func planPrivateLinkAZIDs(t *testing.T, config, stateVal types.List, status openapi.EnumsPrivateLinkConnectionStatus, vpcEndpointID string) (types.List, bool) {
 	t.Helper()
 	ctx := t.Context()
 	var schemaResp resource.SchemaResponse
 	(&PrivateLinkResource{}).Schema(ctx, resource.SchemaRequest{}, &schemaResp)
-	attrSchema, ok := schemaResp.Schema.Attributes[attrName].(schema.ListAttribute)
+	attrSchema, ok := schemaResp.Schema.Attributes["az_ids"].(schema.ListAttribute)
 	require.True(t, ok)
 
 	stateModel := tfmodels.PrivateLink{
@@ -228,7 +228,7 @@ func planPrivateLinkListAttr(t *testing.T, attrName string, config, stateVal typ
 	var replace bool
 	for _, m := range attrSchema.PlanModifiers {
 		req := planmodifier.ListRequest{
-			Path:        path.Root(attrName),
+			Path:        path.Root("az_ids"),
 			ConfigValue: config,
 			StateValue:  stateVal,
 			PlanValue:   plan,
@@ -280,19 +280,19 @@ func TestPrivateLinkTargetPlanModifiers(t *testing.T) {
 		oldAZs := types.ListValueMust(types.StringType, []attr.Value{types.StringValue("use1-az1")})
 		newAZs := types.ListValueMust(types.StringType, []attr.Value{types.StringValue("use1-az1"), types.StringValue("use1-az2")})
 
-		_, replace := planPrivateLinkListAttr(t, "az_ids", oldAZs, oldAZs, openapi.EnumsPrivateLinkConnectionStatusAvailable, "vpce-123")
+		_, replace := planPrivateLinkAZIDs(t, oldAZs, oldAZs, openapi.EnumsPrivateLinkConnectionStatusAvailable, "vpce-123")
 		assert.False(t, replace)
 
-		_, replace = planPrivateLinkListAttr(t, "az_ids", newAZs, oldAZs, openapi.EnumsPrivateLinkConnectionStatusUnderReview, "")
+		_, replace = planPrivateLinkAZIDs(t, newAZs, oldAZs, openapi.EnumsPrivateLinkConnectionStatusUnderReview, "")
 		assert.False(t, replace)
 
-		_, replace = planPrivateLinkListAttr(t, "az_ids", newAZs, oldAZs, openapi.EnumsPrivateLinkConnectionStatusErrored, "")
+		_, replace = planPrivateLinkAZIDs(t, newAZs, oldAZs, openapi.EnumsPrivateLinkConnectionStatusErrored, "")
 		assert.False(t, replace)
 
-		_, replace = planPrivateLinkListAttr(t, "az_ids", newAZs, oldAZs, openapi.EnumsPrivateLinkConnectionStatusErrored, "vpce-123")
+		_, replace = planPrivateLinkAZIDs(t, newAZs, oldAZs, openapi.EnumsPrivateLinkConnectionStatusErrored, "vpce-123")
 		assert.True(t, replace)
 
-		_, replace = planPrivateLinkListAttr(t, "az_ids", newAZs, oldAZs, openapi.EnumsPrivateLinkConnectionStatusAvailable, "vpce-123")
+		_, replace = planPrivateLinkAZIDs(t, newAZs, oldAZs, openapi.EnumsPrivateLinkConnectionStatusAvailable, "vpce-123")
 		assert.True(t, replace)
 	}
 	{
