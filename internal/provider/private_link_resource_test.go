@@ -273,7 +273,8 @@ func TestPrivateLinkTargetPlanModifiers(t *testing.T) {
 	az21 := types.ListValueMust(types.StringType, []attr.Value{types.StringValue("use1-az2"), types.StringValue("use1-az1")})
 	planAZs := func(config types.List, status openapi.EnumsPrivateLinkConnectionStatus, vpcEndpointID string) bool {
 		s, state := privateLinkSchemaAndState(t, status, vpcEndpointID)
-		azAttr := s.Attributes["az_ids"].(schema.ListAttribute)
+		azAttr, ok := s.Attributes["az_ids"].(schema.ListAttribute)
+		require.True(t, ok)
 		var reqReplace bool
 		for _, m := range azAttr.PlanModifiers {
 			lResp := &planmodifier.ListResponse{PlanValue: config}
