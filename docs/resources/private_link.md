@@ -37,10 +37,10 @@ resource "artie_private_link" "azure" {
 
 ### Optional
 
-- `az_ids` (List of String) AWS only: list of Availability Zone IDs where the PrivateLink endpoint is available (e.g., ["use1-az1", "use1-az2"]). Required with `vpc_service_name` for AWS; conflicts with `private_link_service_alias`.
-- `data_plane_name` (String) The data plane name associated with this PrivateLink connection. If not provided, it will be computed by the server.
-- `private_link_service_alias` (String) Azure only: the alias of the Private Link Service to connect to. Conflicts with `vpc_service_name` and `az_ids`.
-- `vpc_service_name` (String) AWS only: the VPC endpoint service name for Artie's service (e.g., com.amazonaws.vpce.us-east-1.vpce-svc-xxxxx). Required with `az_ids` for AWS; conflicts with `private_link_service_alias`.
+- `az_ids` (List of String) AWS only: list of Availability Zone IDs where the PrivateLink endpoint is available (e.g., ["use1-az1", "use1-az2"]). Required with `vpc_service_name` for AWS; conflicts with `private_link_service_alias`. Only editable in place while the connection is under review or errored with no endpoint; otherwise changing this forces a new connection.
+- `data_plane_name` (String) The data plane name associated with this PrivateLink connection. If not provided, it will be computed by the server. Only editable in place while the connection is under review or errored with no endpoint; otherwise changing this forces a new connection.
+- `private_link_service_alias` (String) Azure only: the alias of the Private Link Service to connect to. Conflicts with `vpc_service_name` and `az_ids`. Only editable in place while the connection is under review or errored with no endpoint; otherwise changing this forces a new connection.
+- `vpc_service_name` (String) AWS only: the VPC endpoint service name for Artie's service (e.g., com.amazonaws.vpce.us-east-1.vpce-svc-xxxxx). Required with `az_ids` for AWS; conflicts with `private_link_service_alias`. Only editable in place while the connection is under review or errored with no endpoint; otherwise changing this forces a new connection.
 
 ### Read-Only
 
