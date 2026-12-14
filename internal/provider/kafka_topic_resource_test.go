@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -76,32 +77,47 @@ func TestKafkaTopicConfigEntriesKeys(t *testing.T) {
 	ctx := t.Context()
 	schemaResp := &resource.SchemaResponse{}
 	(&KafkaTopicResource{}).Schema(ctx, resource.SchemaRequest{}, schemaResp)
-	modifyPlan := func(prior, planned map[string]string) diag.Diagnostics {
+	type planInput struct {
+		exists   bool
+		imported bool
+		prior    map[string]string
+		planned  map[string]string
+	}
+	modifyPlan := func(in planInput) diag.Diagnostics {
 		state := tfsdk.State{Schema: schemaResp.Schema, Raw: tftypes.NewValue(schemaResp.Schema.Type().TerraformType(ctx), nil)}
 		plan := tfsdk.Plan{Schema: schemaResp.Schema, Raw: tftypes.NewValue(schemaResp.Schema.Type().TerraformType(ctx), nil)}
 		var diags diag.Diagnostics
 		for _, attr := range []string{"cluster_uuid", "topic"} {
-			if prior != nil {
+			if in.exists {
 				diags.Append(state.SetAttribute(ctx, path.Root(attr), "x")...)
 			}
 			diags.Append(plan.SetAttribute(ctx, path.Root(attr), "x")...)
 		}
-		if prior != nil {
-			diags.Append(state.SetAttribute(ctx, path.Root("config_entries"), prior)...)
+		if in.prior != nil {
+			diags.Append(state.SetAttribute(ctx, path.Root("config_entries"), in.prior)...)
 		}
-		diags.Append(plan.SetAttribute(ctx, path.Root("config_entries"), planned)...)
+		diags.Append(plan.SetAttribute(ctx, path.Root("config_entries"), in.planned)...)
+		req := resource.ModifyPlanRequest{State: state, Plan: plan}
+		if in.imported {
+			// privatestate.ProviderData is in the framework's internal package, so allocate it via reflection.
+			reflect.ValueOf(&req.Private).Elem().Set(reflect.New(reflect.TypeOf(req.Private).Elem()))
+			diags.Append(req.Private.SetKey(ctx, kafkaTopicImportedKey, []byte("true"))...)
+		}
 		require.False(t, diags.HasError(), diags)
 		resp := &resource.ModifyPlanResponse{Plan: plan}
-		(&KafkaTopicResource{}).ModifyPlan(ctx, resource.ModifyPlanRequest{State: state, Plan: plan}, resp)
+		(&KafkaTopicResource{}).ModifyPlan(ctx, req, resp)
 		return resp.Diagnostics
 	}
 
-	assert.Empty(t, modifyPlan(nil, map[string]string{"cleanup.policy": "compact", "max.message.bytes": "1", "min.insync.replicas": "2", "retention.bytes": "1"}))
+	assert.Empty(t, modifyPlan(planInput{planned: map[string]string{"cleanup.policy": "compact", "max.message.bytes": "1", "min.insync.replicas": "2", "retention.bytes": "1"}}))
 	// The API rejects any other key when it creates a topic, including on a replace.
-	assert.True(t, modifyPlan(nil, map[string]string{"segment.bytes": "1"}).HasError())
-	assert.True(t, modifyPlan(map[string]string{"cleanup.policy": "compact"}, map[string]string{"segment.bytes": "1"}).HasError())
-	// Config entries an imported topic adopted aren't sent, so they're left alone.
-	assert.Empty(t, modifyPlan(map[string]string{"segment.bytes": "1"}, map[string]string{"segment.bytes": "1"}))
+	assert.True(t, modifyPlan(planInput{planned: map[string]string{"segment.bytes": "1"}}).HasError())
+	assert.True(t, modifyPlan(planInput{exists: true, prior: map[string]string{"cleanup.policy": "compact"}, planned: map[string]string{"segment.bytes": "1"}}).HasError())
+	assert.True(t, modifyPlan(planInput{exists: true, planned: map[string]string{"segment.bytes": "1"}}).HasError())
+	// An imported topic adopts its first config entries in place, so unsupported keys aren't rejected.
+	assert.Empty(t, modifyPlan(planInput{exists: true, imported: true, planned: map[string]string{"segment.bytes": "1"}}))
+	// Unchanged config entries don't replace the topic, so already-adopted keys are left alone.
+	assert.Empty(t, modifyPlan(planInput{exists: true, prior: map[string]string{"segment.bytes": "1"}, planned: map[string]string{"segment.bytes": "1"}}))
 }
 
 func TestLocalRetentionError(t *testing.T) {

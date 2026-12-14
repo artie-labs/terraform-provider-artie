@@ -232,6 +232,7 @@ func replacesTopic(state, plan tfmodels.KafkaTopic, imported bool) bool {
 // addConfigEntriesKeyError rejects config entries the API won't create a topic with. It's only checked when a topic is
 // created, so an imported topic can keep adopting the config entries it has.
 func addConfigEntriesKeyError(entries types.Map, resp *resource.ModifyPlanResponse) {
+	// An unknown map has no elements at plan time, so its keys are left for the API to reject at apply.
 	for key := range entries.Elements() {
 		if !slices.Contains(kafkaTopicConfigKeys, key) {
 			resp.Diagnostics.AddAttributeError(path.Root("config_entries"), "Unsupported Kafka topic config entry",
