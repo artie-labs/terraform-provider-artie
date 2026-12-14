@@ -207,7 +207,7 @@ func planPrivateLinkStringAttr(t *testing.T, attrName string, config, stateVal t
 	return plan, replace
 }
 
-func planPrivateLinkAZIDs(t *testing.T, config, stateVal types.List, status openapi.EnumsPrivateLinkConnectionStatus, vpcEndpointID string) (types.List, bool) {
+func planPrivateLinkAZIDs(t *testing.T, config, stateVal types.List, status openapi.EnumsPrivateLinkConnectionStatus, vpcEndpointID string) bool {
 	t.Helper()
 	ctx := t.Context()
 	var schemaResp resource.SchemaResponse
@@ -241,7 +241,7 @@ func planPrivateLinkAZIDs(t *testing.T, config, stateVal types.List, status open
 		plan = resp.PlanValue
 		replace = replace || resp.RequiresReplace
 	}
-	return plan, replace
+	return replace
 }
 
 func TestPrivateLinkTargetPlanModifiers(t *testing.T) {
@@ -280,20 +280,11 @@ func TestPrivateLinkTargetPlanModifiers(t *testing.T) {
 		oldAZs := types.ListValueMust(types.StringType, []attr.Value{types.StringValue("use1-az1")})
 		newAZs := types.ListValueMust(types.StringType, []attr.Value{types.StringValue("use1-az1"), types.StringValue("use1-az2")})
 
-		_, replace := planPrivateLinkAZIDs(t, oldAZs, oldAZs, openapi.EnumsPrivateLinkConnectionStatusAvailable, "vpce-123")
-		assert.False(t, replace)
-
-		_, replace = planPrivateLinkAZIDs(t, newAZs, oldAZs, openapi.EnumsPrivateLinkConnectionStatusUnderReview, "")
-		assert.False(t, replace)
-
-		_, replace = planPrivateLinkAZIDs(t, newAZs, oldAZs, openapi.EnumsPrivateLinkConnectionStatusErrored, "")
-		assert.False(t, replace)
-
-		_, replace = planPrivateLinkAZIDs(t, newAZs, oldAZs, openapi.EnumsPrivateLinkConnectionStatusErrored, "vpce-123")
-		assert.True(t, replace)
-
-		_, replace = planPrivateLinkAZIDs(t, newAZs, oldAZs, openapi.EnumsPrivateLinkConnectionStatusAvailable, "vpce-123")
-		assert.True(t, replace)
+		assert.False(t, planPrivateLinkAZIDs(t, oldAZs, oldAZs, openapi.EnumsPrivateLinkConnectionStatusAvailable, "vpce-123"))
+		assert.False(t, planPrivateLinkAZIDs(t, newAZs, oldAZs, openapi.EnumsPrivateLinkConnectionStatusUnderReview, ""))
+		assert.False(t, planPrivateLinkAZIDs(t, newAZs, oldAZs, openapi.EnumsPrivateLinkConnectionStatusErrored, ""))
+		assert.True(t, planPrivateLinkAZIDs(t, newAZs, oldAZs, openapi.EnumsPrivateLinkConnectionStatusErrored, "vpce-123"))
+		assert.True(t, planPrivateLinkAZIDs(t, newAZs, oldAZs, openapi.EnumsPrivateLinkConnectionStatusAvailable, "vpce-123"))
 	}
 	{
 		// private_link_service_alias: in place while editable, replace once provisioned.
