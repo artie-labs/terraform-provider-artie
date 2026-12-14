@@ -2,6 +2,7 @@ package provider
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"regexp"
 
@@ -577,6 +578,10 @@ func (r *PipelineResource) Read(ctx context.Context, req resource.ReadRequest, r
 	}
 
 	pipeline, err := artieclient.JSON200(r.client.PipelineDetailWithResponse(ctx, stateData.UUID.ValueString(), nil))
+	if errors.Is(err, artieclient.ErrNotFound) {
+		resp.State.RemoveResource(ctx) // deleted outside Terraform, so the next apply recreates it
+		return
+	}
 	if err != nil {
 		resp.Diagnostics.AddError("Unable to Read Pipeline", err.Error())
 		return

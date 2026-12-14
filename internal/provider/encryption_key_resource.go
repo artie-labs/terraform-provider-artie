@@ -2,6 +2,7 @@ package provider
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"terraform-provider-artie/internal/artieclient"
@@ -136,6 +137,10 @@ func (r *EncryptionKeyResource) Read(ctx context.Context, req resource.ReadReque
 	}
 
 	detail, err := artieclient.JSON200(r.client.EncryptionKeyDetailWithResponse(ctx, stateData.UUID.ValueString()))
+	if errors.Is(err, artieclient.ErrNotFound) {
+		resp.State.RemoveResource(ctx) // deleted outside Terraform, so the next apply recreates it
+		return
+	}
 	if err != nil {
 		resp.Diagnostics.AddError("Unable to read Encryption Key", err.Error())
 		return

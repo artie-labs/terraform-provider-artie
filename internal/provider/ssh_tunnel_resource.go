@@ -2,6 +2,7 @@ package provider
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"math"
 	"terraform-provider-artie/internal/artieclient"
@@ -125,6 +126,10 @@ func (r *SSHTunnelResource) Read(ctx context.Context, req resource.ReadRequest, 
 	}
 
 	sshTunnel, err := artieclient.JSON200(r.client.SshTunnelDetailWithResponse(ctx, tunnelUUID))
+	if errors.Is(err, artieclient.ErrNotFound) {
+		resp.State.RemoveResource(ctx) // deleted outside Terraform, so the next apply recreates it
+		return
+	}
 	if err != nil {
 		resp.Diagnostics.AddError("Unable to Read SSH Tunnel", err.Error())
 		return
