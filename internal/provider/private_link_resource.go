@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 	"regexp"
-	"slices"
 
+	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -27,6 +27,7 @@ import (
 var _ resource.Resource = &PrivateLinkResource{}
 var _ resource.ResourceWithConfigure = &PrivateLinkResource{}
 var _ resource.ResourceWithImportState = &PrivateLinkResource{}
+var _ resource.ResourceWithModifyPlan = &PrivateLinkResource{}
 var _ resource.ResourceWithValidateConfig = &PrivateLinkResource{}
 
 func NewPrivateLinkResource() resource.Resource {
@@ -43,19 +44,19 @@ func (r *PrivateLinkResource) Metadata(ctx context.Context, req resource.Metadat
 
 func (r *PrivateLinkResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "Artie PrivateLink connection resource. This resource represents a Private Link connection to Artie: AWS PrivateLink (set `vpc_service_name` and `az_ids`) or Azure Private Link (set `private_link_service_alias`). The data plane decides which cloud is used.",
+		MarkdownDescription: "Artie PrivateLink connection resource. This resource represents a Private Link connection to Artie: AWS PrivateLink (set `vpc_service_name` and `az_ids`) or Azure Private Link (set `private_link_service_alias`). The data plane decides which cloud is used. Target fields (`vpc_service_name`, `az_ids`, `private_link_service_alias`) and `data_plane_name` are only editable in place while the connection is `under review` or `errored` with no endpoint; changing them afterward plans a replacement, which requires detaching any connectors or source readers using the connection first (and on AWS, `create_before_destroy` cannot reuse the same `vpc_service_name` in the same region while the old connection still exists).",
 		Attributes: map[string]schema.Attribute{
 			"uuid":                       schema.StringAttribute{Computed: true, PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()}, MarkdownDescription: "The unique identifier for this PrivateLink connection."},
 			"name":                       schema.StringAttribute{Required: true, MarkdownDescription: "The name of the PrivateLink connection."},
-			"vpc_service_name":           schema.StringAttribute{Optional: true, PlanModifiers: []planmodifier.String{privateLinkStringRequiresReplace()}, Validators: []validator.String{trimmedNonEmptyString}, MarkdownDescription: "AWS only: the VPC endpoint service name for Artie's service (e.g., com.amazonaws.vpce.us-east-1.vpce-svc-xxxxx). Required with `az_ids` for AWS; conflicts with `private_link_service_alias`. Only editable in place while the connection is under review or errored with no endpoint; otherwise changing this forces a new connection."},
-			"region":                     schema.StringAttribute{Computed: true, PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()}, MarkdownDescription: "The cloud region of the Private Link target (e.g., us-east-1 on AWS, eastus on Azure)."},
-			"vpc_endpoint_id":            schema.StringAttribute{Computed: true, PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()}, MarkdownDescription: "The VPC Endpoint ID (e.g., vpce-xxxxxxxxxxxxxxxxx) that connects to Artie's endpoint service."},
-			"az_ids":                     schema.ListAttribute{ElementType: types.StringType, Optional: true, PlanModifiers: []planmodifier.List{privateLinkListRequiresReplace()}, MarkdownDescription: "AWS only: list of Availability Zone IDs where the PrivateLink endpoint is available (e.g., [\"use1-az1\", \"use1-az2\"]). Required with `vpc_service_name` for AWS; conflicts with `private_link_service_alias`. Only editable in place while the connection is under review or errored with no endpoint; otherwise changing this forces a new connection."},
-			"private_link_service_alias": schema.StringAttribute{Optional: true, PlanModifiers: []planmodifier.String{privateLinkStringRequiresReplace()}, Validators: []validator.String{trimmedNonEmptyString}, MarkdownDescription: "Azure only: the alias of the Private Link Service to connect to. Conflicts with `vpc_service_name` and `az_ids`. Only editable in place while the connection is under review or errored with no endpoint; otherwise changing this forces a new connection."},
+			"vpc_service_name":           schema.StringAttribute{Optional: true, PlanModifiers: []planmodifier.String{privateLinkStringRequiresReplace}, Validators: []validator.String{trimmedNonEmptyString}, MarkdownDescription: "AWS only: the VPC endpoint service name for Artie's service (e.g., com.amazonaws.vpce.us-east-1.vpce-svc-xxxxx). Required with `az_ids` for AWS; conflicts with `private_link_service_alias`. Only editable in place while the connection is under review or errored with no endpoint; otherwise changing this forces a new connection."},
+			"region":                     schema.StringAttribute{Computed: true, MarkdownDescription: "The cloud region of the Private Link target (e.g., us-east-1 on AWS, eastus on Azure)."},
+			"vpc_endpoint_id":            schema.StringAttribute{Computed: true, MarkdownDescription: "The VPC Endpoint ID (e.g., vpce-xxxxxxxxxxxxxxxxx) that connects to Artie's endpoint service."},
+			"az_ids":                     schema.ListAttribute{ElementType: types.StringType, Optional: true, PlanModifiers: []planmodifier.List{privateLinkListRequiresReplace}, Validators: []validator.List{listvalidator.NoNullValues(), listvalidator.ValueStringsAre(trimmedNonEmptyString)}, MarkdownDescription: "AWS only: list of Availability Zone IDs where the PrivateLink endpoint is available (e.g., [\"use1-az1\", \"use1-az2\"]). Required with `vpc_service_name` for AWS; conflicts with `private_link_service_alias`. Only editable in place while the connection is under review or errored with no endpoint; otherwise changing this (including reordering) forces a new connection."},
+			"private_link_service_alias": schema.StringAttribute{Optional: true, PlanModifiers: []planmodifier.String{privateLinkStringRequiresReplace}, Validators: []validator.String{trimmedNonEmptyString}, MarkdownDescription: "Azure only: the alias of the Private Link Service to connect to. Conflicts with `vpc_service_name` and `az_ids`. Only editable in place while the connection is under review or errored with no endpoint; otherwise changing this forces a new connection."},
 			"status":                     schema.StringAttribute{Computed: true, MarkdownDescription: "The status of the PrivateLink connection (e.g., available, pending)."},
 			"dns_entry":                  schema.StringAttribute{Computed: true, MarkdownDescription: "The DNS entry for the PrivateLink connection."},
-			"cloud_provider":             schema.StringAttribute{Computed: true, PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()}, MarkdownDescription: "The cloud provider of the Private Link target (`aws`, `azure` or `gcp`), derived by Artie from the target."},
-			"data_plane_name":            schema.StringAttribute{Optional: true, Computed: true, PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown(), privateLinkStringRequiresReplace()}, MarkdownDescription: "The data plane name associated with this PrivateLink connection. If not provided, it will be computed by the server. Only editable in place while the connection is under review or errored with no endpoint; otherwise changing this forces a new connection."},
+			"cloud_provider":             schema.StringAttribute{Computed: true, MarkdownDescription: "The cloud provider of the Private Link target (`aws`, `azure` or `gcp`), derived by Artie from the target."},
+			"data_plane_name":            schema.StringAttribute{Optional: true, Computed: true, PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown(), privateLinkStringRequiresReplace}, Validators: []validator.String{trimmedOptionalString}, MarkdownDescription: "The data plane name associated with this PrivateLink connection. If not provided, the company's default data plane is used and this reads back as `\"\"`; setting a name explicitly on a provisioned default-plane connection forces a replacement. Only editable in place while the connection is under review or errored with no endpoint; otherwise changing this forces a new connection. " + dataPlaneReplaceNote},
 		},
 	}
 }
@@ -88,44 +89,73 @@ func (r *PrivateLinkResource) Configure(ctx context.Context, req resource.Config
 // trimmedNonEmptyString rejects "" and leading or trailing whitespace, which the API trims and would read back changed.
 var trimmedNonEmptyString = stringvalidator.RegexMatches(regexp.MustCompile(`^\S(.*\S)?$`), "must not be empty or start or end with whitespace")
 
+// trimmedOptionalString allows "" (default data plane) while rejecting whitespace-only or padded names that fail lookup after replacement.
+var trimmedOptionalString = stringvalidator.RegexMatches(regexp.MustCompile(`^(\S(.*\S)?)?$`), "must not start or end with whitespace")
+
 const privateLinkTargetReplaceDesc = "Only editable in place while the connection is under review or errored with no endpoint; otherwise changing this forces a new PrivateLink connection."
 
-func privateLinkStringRequiresReplace() planmodifier.String {
-	return stringplanmodifier.RequiresReplaceIf(func(ctx context.Context, req planmodifier.StringRequest, resp *stringplanmodifier.RequiresReplaceIfFuncResponse) {
-		replace, diags := privateLinkTargetRequiresReplace(ctx, req.State)
-		resp.Diagnostics.Append(diags...)
-		resp.RequiresReplace = replace
+var (
+	privateLinkStringRequiresReplace = stringplanmodifier.RequiresReplaceIf(func(ctx context.Context, req planmodifier.StringRequest, resp *stringplanmodifier.RequiresReplaceIfFuncResponse) {
+		resp.RequiresReplace = privateLinkTargetRequiresReplace(ctx, req.State, &resp.Diagnostics)
 	}, privateLinkTargetReplaceDesc, privateLinkTargetReplaceDesc)
-}
 
-func privateLinkListRequiresReplace() planmodifier.List {
-	return listplanmodifier.RequiresReplaceIf(func(ctx context.Context, req planmodifier.ListRequest, resp *listplanmodifier.RequiresReplaceIfFuncResponse) {
-		replace, diags := privateLinkTargetRequiresReplace(ctx, req.State)
-		resp.Diagnostics.Append(diags...)
-		resp.RequiresReplace = replace
+	privateLinkListRequiresReplace = listplanmodifier.RequiresReplaceIf(func(ctx context.Context, req planmodifier.ListRequest, resp *listplanmodifier.RequiresReplaceIfFuncResponse) {
+		resp.RequiresReplace = privateLinkTargetRequiresReplace(ctx, req.State, &resp.Diagnostics)
 	}, privateLinkTargetReplaceDesc, privateLinkTargetReplaceDesc)
-}
+)
 
-func privateLinkTargetRequiresReplace(ctx context.Context, state tfsdk.State) (bool, diag.Diagnostics) {
+func privateLinkTargetRequiresReplace(ctx context.Context, state tfsdk.State, diags *diag.Diagnostics) bool {
 	var status, vpcEndpointID types.String
-	diags := state.GetAttribute(ctx, path.Root("status"), &status)
+	diags.Append(state.GetAttribute(ctx, path.Root("status"), &status)...)
 	diags.Append(state.GetAttribute(ctx, path.Root("vpc_endpoint_id"), &vpcEndpointID)...)
 	if diags.HasError() {
-		return false, diags
+		return false
 	}
-	return !privateLinkConfigEditable(status, vpcEndpointID), diags
+	return !privateLinkConfigEditable(status, vpcEndpointID)
 }
 
 // privateLinkConfigEditable mirrors the API's rule: target fields and data_plane_name are only read on update
 // while the connection is under review or errored with no endpoint.
 func privateLinkConfigEditable(status, vpcEndpointID types.String) bool {
-	if vpcEndpointID.ValueString() != "" {
+	if vpcEndpointID.IsUnknown() || vpcEndpointID.ValueString() != "" {
 		return false
 	}
-	return slices.Contains([]openapi.EnumsPrivateLinkConnectionStatus{
-		openapi.EnumsPrivateLinkConnectionStatusUnderReview,
-		openapi.EnumsPrivateLinkConnectionStatusErrored,
-	}, openapi.EnumsPrivateLinkConnectionStatus(status.ValueString()))
+	s := openapi.EnumsPrivateLinkConnectionStatus(status.ValueString())
+	return s == openapi.EnumsPrivateLinkConnectionStatusUnderReview || s == openapi.EnumsPrivateLinkConnectionStatusErrored
+}
+
+// privateLinkTargetChanged reports whether any field that the API ignores after provisioning differs between state and plan.
+func privateLinkTargetChanged(state, plan tfmodels.PrivateLink) bool {
+	return !state.VpcServiceName.Equal(plan.VpcServiceName) ||
+		!state.AzIDs.Equal(plan.AzIDs) ||
+		!state.PrivateLinkServiceAlias.Equal(plan.PrivateLinkServiceAlias) ||
+		!state.DataPlaneName.Equal(plan.DataPlaneName)
+}
+
+// ModifyPlan preserves region and cloud_provider only when target/data_plane_name don't change (an editable in-place
+// target edit can recompute them), and preserves vpc_endpoint_id only once provisioned (an empty endpoint ID can be
+// populated if provisioning completes before apply).
+func (r *PrivateLinkResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	if req.State.Raw.IsNull() || req.Plan.Raw.IsNull() || len(resp.RequiresReplace) > 0 {
+		return
+	}
+	var state, plan tfmodels.PrivateLink
+	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	if state.VpcEndpointID.ValueString() != "" && plan.VpcEndpointID.IsUnknown() {
+		resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("vpc_endpoint_id"), state.VpcEndpointID)...)
+	}
+	if !privateLinkTargetChanged(state, plan) {
+		if plan.Region.IsUnknown() {
+			resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("region"), state.Region)...)
+		}
+		if plan.CloudProvider.IsUnknown() {
+			resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("cloud_provider"), state.CloudProvider)...)
+		}
+	}
 }
 
 // ValidateConfig requires exactly one Private Link target: the AWS pair or the Azure alias. The API keeps only the
@@ -247,7 +277,18 @@ func (r *PrivateLinkResource) Update(ctx context.Context, req resource.UpdateReq
 		return
 	}
 
-	r.SetStateData(ctx, &resp.State, &resp.Diagnostics, *conn)
+	saved, diags := tfmodels.PrivateLinkFromAPIModel(ctx, *conn)
+	resp.Diagnostics.Append(diags...)
+	if diags.HasError() {
+		return
+	}
+	resp.Diagnostics.Append(resp.State.Set(ctx, saved)...)
+	if !resp.Diagnostics.HasError() && privateLinkTargetChanged(planData, saved) && !privateLinkConfigEditable(saved.Status, saved.VpcEndpointID) {
+		resp.Diagnostics.AddError(
+			"PrivateLink connection can no longer be updated in place",
+			fmt.Sprintf("This PrivateLink connection is now %q (endpoint %q), so the Artie API ignored changes to target fields and `data_plane_name`. Re-run `terraform plan` to plan a replacement.", saved.Status.ValueString(), saved.VpcEndpointID.ValueString()),
+		)
+	}
 }
 
 func (r *PrivateLinkResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {

@@ -129,63 +129,83 @@ func TestTrimmedNonEmptyString(t *testing.T) {
 	}
 }
 
-func TestPrivateLinkConfigEditable(t *testing.T) {
-	{
-		// Under review or errored with no endpoint: editable in place.
-		assert.True(t, privateLinkConfigEditable(types.StringValue(string(openapi.EnumsPrivateLinkConnectionStatusUnderReview)), types.StringValue("")))
-		assert.True(t, privateLinkConfigEditable(types.StringValue(string(openapi.EnumsPrivateLinkConnectionStatusUnderReview)), types.StringNull()))
-		assert.True(t, privateLinkConfigEditable(types.StringValue(string(openapi.EnumsPrivateLinkConnectionStatusErrored)), types.StringValue("")))
-		assert.True(t, privateLinkConfigEditable(types.StringValue(string(openapi.EnumsPrivateLinkConnectionStatusErrored)), types.StringNull()))
+func TestTrimmedOptionalString(t *testing.T) {
+	validate := func(value string) bool {
+		resp := &validator.StringResponse{}
+		trimmedOptionalString.ValidateString(t.Context(), validator.StringRequest{Path: path.Root("data_plane_name"), ConfigValue: types.StringValue(value)}, resp)
+		return resp.Diagnostics.HasError()
 	}
-	{
-		// Under review or errored once an endpoint exists: not editable in place.
-		assert.False(t, privateLinkConfigEditable(types.StringValue(string(openapi.EnumsPrivateLinkConnectionStatusUnderReview)), types.StringValue("vpce-123")))
-		assert.False(t, privateLinkConfigEditable(types.StringValue(string(openapi.EnumsPrivateLinkConnectionStatusErrored)), types.StringValue("vpce-123")))
-	}
-	{
-		// Past review or declined: never editable in place, even if vpc_endpoint_id is empty.
-		assert.False(t, privateLinkConfigEditable(types.StringValue(string(openapi.EnumsPrivateLinkConnectionStatusPendingAcceptance)), types.StringValue("")))
-		assert.False(t, privateLinkConfigEditable(types.StringValue(string(openapi.EnumsPrivateLinkConnectionStatusPendingAcceptance)), types.StringValue("vpce-123")))
-		assert.False(t, privateLinkConfigEditable(types.StringValue(string(openapi.EnumsPrivateLinkConnectionStatusAvailable)), types.StringValue("")))
-		assert.False(t, privateLinkConfigEditable(types.StringValue(string(openapi.EnumsPrivateLinkConnectionStatusAvailable)), types.StringValue("vpce-123")))
-		assert.False(t, privateLinkConfigEditable(types.StringValue(string(openapi.EnumsPrivateLinkConnectionStatusDeclined)), types.StringValue("")))
-		assert.False(t, privateLinkConfigEditable(types.StringValue(string(openapi.EnumsPrivateLinkConnectionStatusDeclined)), types.StringValue("vpce-123")))
-	}
-	{
-		// Unset or unknown status conservatively forces replacement.
-		assert.False(t, privateLinkConfigEditable(types.StringNull(), types.StringValue("")))
-		assert.False(t, privateLinkConfigEditable(types.StringUnknown(), types.StringValue("")))
-	}
+	assert.False(t, validate(""))
+	assert.False(t, validate("dp-a"))
+	assert.True(t, validate(" "))
+	assert.True(t, validate(" dp-a"))
+	assert.True(t, validate("dp-a "))
+	assert.True(t, validate("dp-a\n"))
 }
 
-func privateLinkStateForPlan(t *testing.T, s schema.Schema, model tfmodels.PrivateLink) tfsdk.State {
+func TestPrivateLinkConfigEditable(t *testing.T) {
+	editable := []openapi.EnumsPrivateLinkConnectionStatus{
+		openapi.EnumsPrivateLinkConnectionStatusUnderReview,
+		openapi.EnumsPrivateLinkConnectionStatusErrored,
+	}
+	nonEditable := []openapi.EnumsPrivateLinkConnectionStatus{
+		openapi.EnumsPrivateLinkConnectionStatusPendingAcceptance,
+		openapi.EnumsPrivateLinkConnectionStatusAvailable,
+		openapi.EnumsPrivateLinkConnectionStatusDeclined,
+	}
+	for _, s := range editable {
+		assert.True(t, privateLinkConfigEditable(types.StringValue(string(s)), types.StringValue("")), s)
+		assert.True(t, privateLinkConfigEditable(types.StringValue(string(s)), types.StringNull()), s)
+		assert.False(t, privateLinkConfigEditable(types.StringValue(string(s)), types.StringValue("vpce-123")), s)
+		assert.False(t, privateLinkConfigEditable(types.StringValue(string(s)), types.StringUnknown()), s)
+	}
+	for _, s := range nonEditable {
+		assert.False(t, privateLinkConfigEditable(types.StringValue(string(s)), types.StringValue("")), s)
+		assert.False(t, privateLinkConfigEditable(types.StringValue(string(s)), types.StringValue("vpce-123")), s)
+	}
+	assert.False(t, privateLinkConfigEditable(types.StringNull(), types.StringValue("")))
+	assert.False(t, privateLinkConfigEditable(types.StringUnknown(), types.StringValue("")))
+}
+
+func TestPrivateLinkAZIDsValidators(t *testing.T) {
+	var schemaResp resource.SchemaResponse
+	(&PrivateLinkResource{}).Schema(t.Context(), resource.SchemaRequest{}, &schemaResp)
+	azAttr, ok := schemaResp.Schema.Attributes["az_ids"].(schema.ListAttribute)
+	require.True(t, ok)
+
+	validate := func(vals ...attr.Value) bool {
+		req := validator.ListRequest{Path: path.Root("az_ids"), ConfigValue: types.ListValueMust(types.StringType, vals)}
+		resp := &validator.ListResponse{}
+		for _, v := range azAttr.Validators {
+			v.ValidateList(t.Context(), req, resp)
+		}
+		return resp.Diagnostics.HasError()
+	}
+	assert.False(t, validate(types.StringValue("use1-az1"), types.StringValue("use1-az2")))
+	assert.False(t, validate()) // legacy AWS connections with no AZ IDs
+	assert.True(t, validate(types.StringValue("use1-az1"), types.StringNull()))
+	assert.True(t, validate(types.StringValue("use1-az1"), types.StringValue("")))
+	assert.True(t, validate(types.StringValue("use1-az1"), types.StringValue(" use1-az2 ")))
+}
+
+func privateLinkSchemaAndState(t *testing.T, status openapi.EnumsPrivateLinkConnectionStatus, vpcEndpointID string) (schema.Schema, tfsdk.State) {
 	t.Helper()
-	state := tfsdk.State{Schema: s, Raw: tftypes.NewValue(s.Type().TerraformType(t.Context()), nil)}
-	diags := state.Set(t.Context(), model)
-	require.False(t, diags.HasError(), "unexpected diagnostics: %v", diags)
-	return state
+	var schemaResp resource.SchemaResponse
+	(&PrivateLinkResource{}).Schema(t.Context(), resource.SchemaRequest{}, &schemaResp)
+	state := tfsdk.State{Schema: schemaResp.Schema, Raw: tftypes.NewValue(schemaResp.Schema.Type().TerraformType(t.Context()), nil)}
+	require.False(t, state.SetAttribute(t.Context(), path.Root("status"), string(status)).HasError())
+	require.False(t, state.SetAttribute(t.Context(), path.Root("vpc_endpoint_id"), vpcEndpointID).HasError())
+	return schemaResp.Schema, state
 }
 
 func planPrivateLinkStringAttr(t *testing.T, attrName string, config, stateVal types.String, status openapi.EnumsPrivateLinkConnectionStatus, vpcEndpointID string) (types.String, bool) {
 	t.Helper()
-	ctx := t.Context()
-	var schemaResp resource.SchemaResponse
-	(&PrivateLinkResource{}).Schema(ctx, resource.SchemaRequest{}, &schemaResp)
-	attrSchema, ok := schemaResp.Schema.Attributes[attrName].(schema.StringAttribute)
+	s, state := privateLinkSchemaAndState(t, status, vpcEndpointID)
+	attrSchema, ok := s.Attributes[attrName].(schema.StringAttribute)
 	require.True(t, ok)
-
-	stateModel := tfmodels.PrivateLink{
-		UUID:          types.StringValue("00000000-0000-0000-0000-000000000001"),
-		Name:          types.StringValue("my-privatelink"),
-		Status:        types.StringValue(string(status)),
-		VpcEndpointID: types.StringValue(vpcEndpointID),
-		AzIDs:         types.ListNull(types.StringType),
-	}
-	state := privateLinkStateForPlan(t, schemaResp.Schema, stateModel)
 
 	plan := config
 	if attrSchema.IsComputed() && config.IsNull() {
-		// Unset optional+computed attributes start out unknown.
 		plan = types.StringUnknown()
 	}
 	var replace bool
@@ -196,10 +216,10 @@ func planPrivateLinkStringAttr(t *testing.T, attrName string, config, stateVal t
 			StateValue:  stateVal,
 			PlanValue:   plan,
 			State:       state,
-			Plan:        tfsdk.Plan{Schema: schemaResp.Schema, Raw: state.Raw},
+			Plan:        tfsdk.Plan{Schema: s, Raw: state.Raw},
 		}
 		resp := &planmodifier.StringResponse{PlanValue: plan}
-		m.PlanModifyString(ctx, req, resp)
+		m.PlanModifyString(t.Context(), req, resp)
 		require.False(t, resp.Diagnostics.HasError(), "unexpected diagnostics: %v", resp.Diagnostics)
 		plan = resp.PlanValue
 		replace = replace || resp.RequiresReplace
@@ -207,133 +227,148 @@ func planPrivateLinkStringAttr(t *testing.T, attrName string, config, stateVal t
 	return plan, replace
 }
 
-func planPrivateLinkAZIDs(t *testing.T, config, stateVal types.List, status openapi.EnumsPrivateLinkConnectionStatus, vpcEndpointID string) bool {
-	t.Helper()
-	ctx := t.Context()
-	var schemaResp resource.SchemaResponse
-	(&PrivateLinkResource{}).Schema(ctx, resource.SchemaRequest{}, &schemaResp)
-	attrSchema, ok := schemaResp.Schema.Attributes["az_ids"].(schema.ListAttribute)
-	require.True(t, ok)
-
-	stateModel := tfmodels.PrivateLink{
-		UUID:          types.StringValue("00000000-0000-0000-0000-000000000001"),
-		Name:          types.StringValue("my-privatelink"),
-		Status:        types.StringValue(string(status)),
-		VpcEndpointID: types.StringValue(vpcEndpointID),
-		AzIDs:         stateVal,
+func TestPrivateLinkTargetPlanModifiers(t *testing.T) {
+	// All three string target attributes follow the same editable/provisioned replace rule.
+	for _, tc := range []struct {
+		attr, oldVal, newVal string
+	}{
+		{"vpc_service_name", "com.amazonaws.vpce.us-east-1.vpce-svc-1", "com.amazonaws.vpce.us-east-1.vpce-svc-2"},
+		{"private_link_service_alias", "pls-a.abc.eastus.azure.privatelinkservice", "pls-b.abc.eastus.azure.privatelinkservice"},
+		{"data_plane_name", "dp-a", "dp-b"},
+	} {
+		oldV, newV := types.StringValue(tc.oldVal), types.StringValue(tc.newVal)
+		_, replace := planPrivateLinkStringAttr(t, tc.attr, oldV, oldV, openapi.EnumsPrivateLinkConnectionStatusAvailable, "vpce-123")
+		assert.False(t, replace, tc.attr)
+		_, replace = planPrivateLinkStringAttr(t, tc.attr, newV, oldV, openapi.EnumsPrivateLinkConnectionStatusUnderReview, "")
+		assert.False(t, replace, tc.attr)
+		_, replace = planPrivateLinkStringAttr(t, tc.attr, newV, oldV, openapi.EnumsPrivateLinkConnectionStatusAvailable, "vpce-123")
+		assert.True(t, replace, tc.attr)
 	}
-	state := privateLinkStateForPlan(t, schemaResp.Schema, stateModel)
 
-	plan := config
-	var replace bool
-	for _, m := range attrSchema.PlanModifiers {
-		req := planmodifier.ListRequest{
-			Path:        path.Root("az_ids"),
-			ConfigValue: config,
-			StateValue:  stateVal,
-			PlanValue:   plan,
-			State:       state,
-			Plan:        tfsdk.Plan{Schema: schemaResp.Schema, Raw: state.Raw},
+	// Clearing a cloud target (AWS <-> Azure) replaces once provisioned.
+	_, replace := planPrivateLinkStringAttr(t, "vpc_service_name", types.StringNull(), types.StringValue("com.amazonaws.vpce.us-east-1.vpce-svc-1"), openapi.EnumsPrivateLinkConnectionStatusAvailable, "vpce-123")
+	assert.True(t, replace)
+	_, replace = planPrivateLinkStringAttr(t, "private_link_service_alias", types.StringNull(), types.StringValue("pls-a.abc.eastus.azure.privatelinkservice"), openapi.EnumsPrivateLinkConnectionStatusAvailable, "/subscriptions/1/pe-1")
+	assert.True(t, replace)
+
+	// data_plane_name: omitted preserves prior state ("dp-a" or ""); explicit change from/to "" or unknown replaces once provisioned.
+	for _, prior := range []string{"dp-a", ""} {
+		plan, replace := planPrivateLinkStringAttr(t, "data_plane_name", types.StringNull(), types.StringValue(prior), openapi.EnumsPrivateLinkConnectionStatusAvailable, "vpce-123")
+		assert.Equal(t, types.StringValue(prior), plan)
+		assert.False(t, replace)
+	}
+	_, replace = planPrivateLinkStringAttr(t, "data_plane_name", types.StringValue("dp-a"), types.StringValue(""), openapi.EnumsPrivateLinkConnectionStatusAvailable, "vpce-123")
+	assert.True(t, replace)
+	_, replace = planPrivateLinkStringAttr(t, "data_plane_name", types.StringValue(""), types.StringValue("dp-a"), openapi.EnumsPrivateLinkConnectionStatusAvailable, "vpce-123")
+	assert.True(t, replace)
+	_, replace = planPrivateLinkStringAttr(t, "data_plane_name", types.StringUnknown(), types.StringValue("dp-a"), openapi.EnumsPrivateLinkConnectionStatusAvailable, "vpce-123")
+	assert.True(t, replace)
+
+	// name is always editable in place.
+	_, replace = planPrivateLinkStringAttr(t, "name", types.StringValue("renamed"), types.StringValue("original"), openapi.EnumsPrivateLinkConnectionStatusAvailable, "vpce-123")
+	assert.False(t, replace)
+
+	// az_ids: in place while editable; additions, reordering, and clearing to null replace once provisioned.
+	az12 := types.ListValueMust(types.StringType, []attr.Value{types.StringValue("use1-az1"), types.StringValue("use1-az2")})
+	az21 := types.ListValueMust(types.StringType, []attr.Value{types.StringValue("use1-az2"), types.StringValue("use1-az1")})
+	planAZs := func(config types.List, status openapi.EnumsPrivateLinkConnectionStatus, vpcEndpointID string) bool {
+		s, state := privateLinkSchemaAndState(t, status, vpcEndpointID)
+		azAttr := s.Attributes["az_ids"].(schema.ListAttribute)
+		var reqReplace bool
+		for _, m := range azAttr.PlanModifiers {
+			lResp := &planmodifier.ListResponse{PlanValue: config}
+			m.PlanModifyList(t.Context(), planmodifier.ListRequest{
+				Path: path.Root("az_ids"), ConfigValue: config, StateValue: az12, PlanValue: config,
+				State: state, Plan: tfsdk.Plan{Schema: s, Raw: state.Raw},
+			}, lResp)
+			require.False(t, lResp.Diagnostics.HasError())
+			reqReplace = reqReplace || lResp.RequiresReplace
 		}
-		resp := &planmodifier.ListResponse{PlanValue: plan}
-		m.PlanModifyList(ctx, req, resp)
-		require.False(t, resp.Diagnostics.HasError(), "unexpected diagnostics: %v", resp.Diagnostics)
-		plan = resp.PlanValue
-		replace = replace || resp.RequiresReplace
+		return reqReplace
 	}
-	return replace
+	assert.False(t, planAZs(az12, openapi.EnumsPrivateLinkConnectionStatusAvailable, "vpce-123"))
+	assert.False(t, planAZs(az21, openapi.EnumsPrivateLinkConnectionStatusUnderReview, ""))
+	assert.True(t, planAZs(az21, openapi.EnumsPrivateLinkConnectionStatusAvailable, "vpce-123"))
+	assert.True(t, planAZs(types.ListNull(types.StringType), openapi.EnumsPrivateLinkConnectionStatusAvailable, "vpce-123"))
 }
 
-func TestPrivateLinkTargetPlanModifiers(t *testing.T) {
+func TestPrivateLinkModifyPlan(t *testing.T) {
+	ctx := t.Context()
+	r := &PrivateLinkResource{}
+	var schemaResp resource.SchemaResponse
+	r.Schema(ctx, resource.SchemaRequest{}, &schemaResp)
+	s := schemaResp.Schema
+
+	newModel := func(status, endpointID string) tfmodels.PrivateLink {
+		return tfmodels.PrivateLink{
+			UUID:                    types.StringValue("00000000-0000-0000-0000-000000000001"),
+			Name:                    types.StringValue("pl"),
+			VpcServiceName:          types.StringValue("com.amazonaws.vpce.us-east-1.vpce-svc-1"),
+			AzIDs:                   types.ListValueMust(types.StringType, []attr.Value{types.StringValue("use1-az1")}),
+			PrivateLinkServiceAlias: types.StringNull(),
+			DataPlaneName:           types.StringValue("dp-a"),
+			Status:                  types.StringValue(status),
+			VpcEndpointID:           types.StringValue(endpointID),
+			Region:                  types.StringValue("us-east-1"),
+			CloudProvider:           types.StringValue("aws"),
+			DnsEntry:                types.StringValue(""),
+		}
+	}
+	runModifyPlan := func(stateModel, planModel tfmodels.PrivateLink, requiresReplace path.Paths) tfmodels.PrivateLink {
+		state := tfsdk.State{Schema: s, Raw: tftypes.NewValue(s.Type().TerraformType(ctx), nil)}
+		require.False(t, state.Set(ctx, stateModel).HasError())
+		plan := tfsdk.Plan{Schema: s, Raw: tftypes.NewValue(s.Type().TerraformType(ctx), nil)}
+		require.False(t, plan.Set(ctx, planModel).HasError())
+		resp := &resource.ModifyPlanResponse{Plan: plan, RequiresReplace: requiresReplace}
+		r.ModifyPlan(ctx, resource.ModifyPlanRequest{State: state, Plan: plan}, resp)
+		require.False(t, resp.Diagnostics.HasError(), "unexpected diagnostics: %v", resp.Diagnostics)
+		var out tfmodels.PrivateLink
+		require.False(t, resp.Plan.Get(ctx, &out).HasError())
+		return out
+	}
+
 	{
-		// vpc_service_name: in place while under review or errored with no endpoint, replace once provisioned or declined.
-		oldSvc := types.StringValue("com.amazonaws.vpce.us-east-1.vpce-svc-11111111111111111")
-		newSvc := types.StringValue("com.amazonaws.vpce.us-east-1.vpce-svc-22222222222222222")
-
-		_, replace := planPrivateLinkStringAttr(t, "vpc_service_name", oldSvc, oldSvc, openapi.EnumsPrivateLinkConnectionStatusAvailable, "vpce-123")
-		assert.False(t, replace)
-
-		_, replace = planPrivateLinkStringAttr(t, "vpc_service_name", newSvc, oldSvc, openapi.EnumsPrivateLinkConnectionStatusUnderReview, "")
-		assert.False(t, replace)
-
-		_, replace = planPrivateLinkStringAttr(t, "vpc_service_name", newSvc, oldSvc, openapi.EnumsPrivateLinkConnectionStatusErrored, "")
-		assert.False(t, replace)
-
-		_, replace = planPrivateLinkStringAttr(t, "vpc_service_name", newSvc, oldSvc, openapi.EnumsPrivateLinkConnectionStatusErrored, "vpce-123")
-		assert.True(t, replace)
-
-		_, replace = planPrivateLinkStringAttr(t, "vpc_service_name", newSvc, oldSvc, openapi.EnumsPrivateLinkConnectionStatusPendingAcceptance, "vpce-123")
-		assert.True(t, replace)
-
-		_, replace = planPrivateLinkStringAttr(t, "vpc_service_name", newSvc, oldSvc, openapi.EnumsPrivateLinkConnectionStatusAvailable, "vpce-123")
-		assert.True(t, replace)
-
-		_, replace = planPrivateLinkStringAttr(t, "vpc_service_name", newSvc, oldSvc, openapi.EnumsPrivateLinkConnectionStatusDeclined, "")
-		assert.True(t, replace)
-
-		// Switching from AWS to Azure clears vpc_service_name.
-		_, replace = planPrivateLinkStringAttr(t, "vpc_service_name", types.StringNull(), oldSvc, openapi.EnumsPrivateLinkConnectionStatusAvailable, "vpce-123")
-		assert.True(t, replace)
+		// Provisioned name-only rename preserves region, cloud_provider, and vpc_endpoint_id.
+		st := newModel("available", "vpce-123")
+		pl := st
+		pl.Name = types.StringValue("renamed")
+		pl.Region, pl.CloudProvider, pl.VpcEndpointID = types.StringUnknown(), types.StringUnknown(), types.StringUnknown()
+		out := runModifyPlan(st, pl, nil)
+		assert.Equal(t, types.StringValue("us-east-1"), out.Region)
+		assert.Equal(t, types.StringValue("aws"), out.CloudProvider)
+		assert.Equal(t, types.StringValue("vpce-123"), out.VpcEndpointID)
 	}
 	{
-		// az_ids: in place while editable, replace once provisioned.
-		oldAZs := types.ListValueMust(types.StringType, []attr.Value{types.StringValue("use1-az1")})
-		newAZs := types.ListValueMust(types.StringType, []attr.Value{types.StringValue("use1-az1"), types.StringValue("use1-az2")})
-
-		assert.False(t, planPrivateLinkAZIDs(t, oldAZs, oldAZs, openapi.EnumsPrivateLinkConnectionStatusAvailable, "vpce-123"))
-		assert.False(t, planPrivateLinkAZIDs(t, newAZs, oldAZs, openapi.EnumsPrivateLinkConnectionStatusUnderReview, ""))
-		assert.False(t, planPrivateLinkAZIDs(t, newAZs, oldAZs, openapi.EnumsPrivateLinkConnectionStatusErrored, ""))
-		assert.True(t, planPrivateLinkAZIDs(t, newAZs, oldAZs, openapi.EnumsPrivateLinkConnectionStatusErrored, "vpce-123"))
-		assert.True(t, planPrivateLinkAZIDs(t, newAZs, oldAZs, openapi.EnumsPrivateLinkConnectionStatusAvailable, "vpce-123"))
+		// Unprovisioned name-only rename preserves region and cloud_provider, but leaves empty vpc_endpoint_id unknown.
+		st := newModel("under review", "")
+		pl := st
+		pl.Name = types.StringValue("renamed")
+		pl.Region, pl.CloudProvider, pl.VpcEndpointID = types.StringUnknown(), types.StringUnknown(), types.StringUnknown()
+		out := runModifyPlan(st, pl, nil)
+		assert.Equal(t, types.StringValue("us-east-1"), out.Region)
+		assert.Equal(t, types.StringValue("aws"), out.CloudProvider)
+		assert.True(t, out.VpcEndpointID.IsUnknown())
 	}
 	{
-		// private_link_service_alias: in place while editable, replace once provisioned.
-		oldAlias := types.StringValue("pls-a.abc-123.eastus.azure.privatelinkservice")
-		newAlias := types.StringValue("pls-b.abc-123.eastus.azure.privatelinkservice")
-
-		_, replace := planPrivateLinkStringAttr(t, "private_link_service_alias", oldAlias, oldAlias, openapi.EnumsPrivateLinkConnectionStatusAvailable, "/subscriptions/1/privateEndpoints/pe-1")
-		assert.False(t, replace)
-
-		_, replace = planPrivateLinkStringAttr(t, "private_link_service_alias", newAlias, oldAlias, openapi.EnumsPrivateLinkConnectionStatusUnderReview, "")
-		assert.False(t, replace)
-
-		_, replace = planPrivateLinkStringAttr(t, "private_link_service_alias", newAlias, oldAlias, openapi.EnumsPrivateLinkConnectionStatusAvailable, "/subscriptions/1/privateEndpoints/pe-1")
-		assert.True(t, replace)
+		// Editable in-place target change leaves region and cloud_provider unknown so the new target's region/cloud can apply cleanly.
+		st := newModel("under review", "")
+		pl := st
+		pl.VpcServiceName = types.StringValue("com.amazonaws.vpce.us-west-2.vpce-svc-2")
+		pl.Region, pl.CloudProvider, pl.VpcEndpointID = types.StringUnknown(), types.StringUnknown(), types.StringUnknown()
+		out := runModifyPlan(st, pl, nil)
+		assert.True(t, out.Region.IsUnknown())
+		assert.True(t, out.CloudProvider.IsUnknown())
+		assert.True(t, out.VpcEndpointID.IsUnknown())
 	}
 	{
-		// data_plane_name: omitted keeps the state value via UseStateForUnknown without replacing; any change after provisioning replaces.
-		plan, replace := planPrivateLinkStringAttr(t, "data_plane_name", types.StringNull(), types.StringValue("dp-a"), openapi.EnumsPrivateLinkConnectionStatusAvailable, "vpce-123")
-		assert.Equal(t, types.StringValue("dp-a"), plan)
-		assert.False(t, replace)
-
-		_, replace = planPrivateLinkStringAttr(t, "data_plane_name", types.StringValue("dp-a"), types.StringValue("dp-a"), openapi.EnumsPrivateLinkConnectionStatusAvailable, "vpce-123")
-		assert.False(t, replace)
-
-		_, replace = planPrivateLinkStringAttr(t, "data_plane_name", types.StringValue("dp-b"), types.StringValue("dp-a"), openapi.EnumsPrivateLinkConnectionStatusUnderReview, "")
-		assert.False(t, replace)
-
-		_, replace = planPrivateLinkStringAttr(t, "data_plane_name", types.StringValue("dp-b"), types.StringValue("dp-a"), openapi.EnumsPrivateLinkConnectionStatusErrored, "")
-		assert.False(t, replace)
-
-		_, replace = planPrivateLinkStringAttr(t, "data_plane_name", types.StringValue("dp-b"), types.StringValue("dp-a"), openapi.EnumsPrivateLinkConnectionStatusErrored, "vpce-123")
-		assert.True(t, replace)
-
-		_, replace = planPrivateLinkStringAttr(t, "data_plane_name", types.StringValue("dp-b"), types.StringValue("dp-a"), openapi.EnumsPrivateLinkConnectionStatusAvailable, "vpce-123")
-		assert.True(t, replace)
-
-		// Unlike connectors/pipelines, PrivateLink ignores dataPlaneName changes from or to "" once provisioned.
-		_, replace = planPrivateLinkStringAttr(t, "data_plane_name", types.StringValue("dp-a"), types.StringValue(""), openapi.EnumsPrivateLinkConnectionStatusAvailable, "vpce-123")
-		assert.True(t, replace)
-
-		_, replace = planPrivateLinkStringAttr(t, "data_plane_name", types.StringValue(""), types.StringValue("dp-a"), openapi.EnumsPrivateLinkConnectionStatusAvailable, "vpce-123")
-		assert.True(t, replace)
-
-		_, replace = planPrivateLinkStringAttr(t, "data_plane_name", types.StringUnknown(), types.StringValue("dp-a"), openapi.EnumsPrivateLinkConnectionStatusAvailable, "vpce-123")
-		assert.True(t, replace)
-	}
-	{
-		// name is always editable in place.
-		_, replace := planPrivateLinkStringAttr(t, "name", types.StringValue("renamed"), types.StringValue("original"), openapi.EnumsPrivateLinkConnectionStatusAvailable, "vpce-123")
-		assert.False(t, replace)
+		// Replacement never pins prior vpc_endpoint_id, region, or cloud_provider onto the new resource.
+		st := newModel("available", "vpce-123")
+		pl := st
+		pl.VpcServiceName = types.StringValue("com.amazonaws.vpce.us-west-2.vpce-svc-2")
+		pl.Region, pl.CloudProvider, pl.VpcEndpointID = types.StringUnknown(), types.StringUnknown(), types.StringUnknown()
+		out := runModifyPlan(st, pl, path.Paths{path.Root("vpc_service_name")})
+		assert.True(t, out.Region.IsUnknown())
+		assert.True(t, out.CloudProvider.IsUnknown())
+		assert.True(t, out.VpcEndpointID.IsUnknown())
 	}
 }
