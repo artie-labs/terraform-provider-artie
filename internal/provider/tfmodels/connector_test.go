@@ -638,3 +638,81 @@ func TestNewConnectorTypesAPIModelRoundTrip(t *testing.T) {
 		assert.Empty(t, config.ClickHouseAddresses)
 	}
 }
+
+func TestConnectorOmittedName(t *testing.T) {
+	snowflakeAPI := func(label string) openapi.PayloadsFullConnector {
+		var connector openapi.PayloadsFullConnector
+		require.NoError(t, json.Unmarshal([]byte(`{
+			"uuid": "0b9e1c55-6a4f-4a8e-9c35-6d5f2f1b6a01",
+			"type": "snowflake",
+			"label": "`+label+`",
+			"sharedConfig": {"accountIdentifier": "acme", "username": "artie", "password": "secret", "virtualDWH": "COMPUTE_WH"}
+		}`), &connector))
+		return connector
+	}
+	snowflakePrior := func(name types.String) Connector {
+		return Connector{
+			Type: types.StringValue("snowflake"),
+			Name: name,
+			SnowflakeConfig: &SnowflakeSharedConfig{
+				AccountIdentifier: types.StringValue("acme"),
+				Username:          types.StringValue("artie"),
+				Password:          types.StringValue("secret"),
+				VirtualDWH:        types.StringValue("COMPUTE_WH"),
+			},
+		}
+	}
+	{
+		// Omitted name on Snowflake create (unknown in plan): keep "" instead of the API's generated label
+		connector, diags := ConnectorFromAPIModel(snowflakeAPI("Snowflake (acme)"), snowflakePrior(types.StringUnknown()))
+		require.False(t, diags.HasError(), diags)
+		assert.Equal(t, types.StringValue(""), connector.Name)
+	}
+	{
+		// Explicit empty name on Snowflake: keep "" so apply doesn't fail with an inconsistent result
+		connector, diags := ConnectorFromAPIModel(snowflakeAPI("Snowflake (acme)"), snowflakePrior(types.StringValue("")))
+		require.False(t, diags.HasError(), diags)
+		assert.Equal(t, types.StringValue(""), connector.Name)
+	}
+	{
+		// Explicit name on Snowflake reads back the API's label, including renames outside Terraform
+		connector, diags := ConnectorFromAPIModel(snowflakeAPI("Renamed Warehouse"), snowflakePrior(types.StringValue("Warehouse")))
+		require.False(t, diags.HasError(), diags)
+		assert.Equal(t, types.StringValue("Renamed Warehouse"), connector.Name)
+	}
+	{
+		// Import has no prior type, so it keeps the API's label as returned
+		connector, diags := ConnectorFromAPIModel(snowflakeAPI("Snowflake (acme)"), Connector{UUID: types.StringValue("0b9e1c55-6a4f-4a8e-9c35-6d5f2f1b6a01")})
+		require.False(t, diags.HasError(), diags)
+		assert.Equal(t, types.StringValue("Snowflake (acme)"), connector.Name)
+	}
+	{
+		// Unknown name on create is omitted from the request; explicit "" is sent to clear a saved name
+		body, diags := snowflakePrior(types.StringUnknown()).ToAPIModel()
+		require.False(t, diags.HasError(), diags)
+		assert.Nil(t, body.Label)
+
+		body, diags = snowflakePrior(types.StringValue("")).ToAPIModel()
+		require.False(t, diags.HasError(), diags)
+		require.NotNil(t, body.Label)
+		assert.Equal(t, "", *body.Label)
+	}
+	{
+		// Non-Snowflake connector with omitted name reads back ""
+		var apiConnector openapi.PayloadsFullConnector
+		require.NoError(t, json.Unmarshal([]byte(`{
+			"uuid": "0b9e1c55-6a4f-4a8e-9c35-6d5f2f1b6a01",
+			"type": "postgresql",
+			"label": "",
+			"sharedConfig": {"host": "db.example.com", "port": 5432, "user": "artie", "password": "secret"}
+		}`), &apiConnector))
+		prior := Connector{
+			Type:           types.StringValue("postgresql"),
+			Name:           types.StringUnknown(),
+			PostgresConfig: &PostgresSharedConfig{Password: types.StringValue("secret")},
+		}
+		connector, diags := ConnectorFromAPIModel(apiConnector, prior)
+		require.False(t, diags.HasError(), diags)
+		assert.Equal(t, types.StringValue(""), connector.Name)
+	}
+}

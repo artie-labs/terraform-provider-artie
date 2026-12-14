@@ -226,11 +226,19 @@ func ConnectorFromAPIModel(apiModel openapi.PayloadsFullConnector, prior Connect
 		}
 	}
 
+	name := types.StringValue(apiModel.Label)
+	// An unnamed Snowflake connector reads back a generated "Snowflake (<account>)" label; keep "" when the prior plan
+	// or state has no name so omitting name or setting name = "" doesn't cause an inconsistent result or persist the
+	// generated label on update.
+	if apiModel.Type == openapi.EnumsConnectorSlugSnowflake && !prior.Type.IsNull() && prior.Name.ValueString() == "" {
+		name = types.StringValue("")
+	}
+
 	connector := Connector{
 		UUID:          types.StringValue(apiModel.Uuid.String()),
 		Type:          types.StringValue(string(apiModel.Type)),
 		DataPlaneName: types.StringValue(lib.RemovePtr(apiModel.DataPlaneName)),
-		Name:          types.StringValue(apiModel.Label),
+		Name:          name,
 		SSHTunnelUUID: optionalUUIDToStringValue(apiModel.SshTunnelUUID),
 		// Filled for every type, an SMB share included, so it shows the PrivateLink in use however it was set.
 		PrivateLinkUUID:         optionalUUIDToStringValue(apiModel.PrivateLinkUUID),

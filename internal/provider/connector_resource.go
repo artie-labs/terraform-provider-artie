@@ -111,7 +111,12 @@ func (r *ConnectorResource) Schema(ctx context.Context, req resource.SchemaReque
 				MarkdownDescription: fmt.Sprintf("The type of connector. This must be one of the following: %s.", strings.Join(connectorTypes.Keys(), ", ")),
 				Validators:          []validator.String{stringvalidator.OneOf(supportedConnectorTypes...)},
 			},
-			"name": schema.StringAttribute{Optional: true, MarkdownDescription: "An optional human-readable label for this connector."},
+			"name": schema.StringAttribute{
+				Optional:            true,
+				Computed:            true,
+				PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
+				MarkdownDescription: "An optional human-readable label for this connector. If left out, it keeps the value already saved on the connector; set it to `\"\"` to clear it.",
+			},
 			"data_plane_name": schema.StringAttribute{
 				MarkdownDescription: "The name of the data plane this connector is in (if applicable; this does not apply to cloud-based connectors like BigQuery and Snowflake). If this is not set, we will use the default data plane for your account. To see the full list of supported data planes on your account, click on 'New pipeline' in our UI. Moving an existing connector to a different data plane destroys and recreates it, so change the data plane of the source readers and pipelines that use it in the same apply. " + dataPlaneReplaceNote,
 				Optional:            true,
