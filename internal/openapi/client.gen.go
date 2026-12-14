@@ -694,6 +694,24 @@ func (e PayloadsDataCatalogDownstreamTableKind) Valid() bool {
 	}
 }
 
+// Defines values for PayloadsDataCatalogMissingPermissionPermission.
+const (
+	PayloadsDataCatalogMissingPermissionPermissionSnowflakeGovernanceViewer PayloadsDataCatalogMissingPermissionPermission = "snowflake_governance_viewer"
+	PayloadsDataCatalogMissingPermissionPermissionSnowflakeObjectViewer     PayloadsDataCatalogMissingPermissionPermission = "snowflake_object_viewer"
+)
+
+// Valid indicates whether the value is a known member of the PayloadsDataCatalogMissingPermissionPermission enum.
+func (e PayloadsDataCatalogMissingPermissionPermission) Valid() bool {
+	switch e {
+	case PayloadsDataCatalogMissingPermissionPermissionSnowflakeGovernanceViewer:
+		return true
+	case PayloadsDataCatalogMissingPermissionPermissionSnowflakeObjectViewer:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PayloadsDataCatalogPIIColumnCategory.
 const (
 	PayloadsDataCatalogPIIColumnCategoryCredential PayloadsDataCatalogPIIColumnCategory = "credential"
@@ -1657,12 +1675,6 @@ type ListResponseBodyConnectorTableDetailResponse struct {
 	Items []PayloadsConnectorTableDetailResponse `json:"items"`
 }
 
-// ListResponseBodyDataCatalogMatch defines model for ListResponseBodyDataCatalogMatch.
-type ListResponseBodyDataCatalogMatch struct {
-	// Items The results, empty when there are none.
-	Items []PayloadsDataCatalogMatch `json:"items"`
-}
-
 // ListResponseBodyEncryptionKey defines model for ListResponseBodyEncryptionKey.
 type ListResponseBodyEncryptionKey struct {
 	// Items The results, empty when there are none.
@@ -1815,7 +1827,7 @@ type PayloadsAdvancedPipelineSettingsPayload struct {
 	// DisableAlerts When true, Artie stops sending email alerts for this pipeline. Health is still tracked in the dashboard.
 	DisableAlerts *bool `json:"disableAlerts,omitempty"`
 
-	// DropDeletedColumns When true, columns dropped in the source are dropped in the destination too. History tables never drop columns.
+	// DropDeletedColumns When true, columns dropped in the source are dropped in the destination too. History tables never drop columns. Not supported for S3, GCS, Delta Lake, Redis, Kafka or Kinesis destinations.
 	DropDeletedColumns *bool `json:"dropDeletedColumns,omitempty"`
 
 	// DynamoDBBackfillConfig DynamoDB sources only: how backfills read the table from a DynamoDB export to S3.
@@ -2136,6 +2148,9 @@ type PayloadsBackfillStageEvent struct {
 	// Error Why the backfill failed, sent with the failed stage.
 	Error *string `json:"error,omitempty"`
 
+	// ResumedRows Rows already loaded when the backfill resumed from a saved position, sent with snapshotting. Absent for a fresh start.
+	ResumedRows *int64 `json:"resumedRows,omitempty"`
+
 	// RowsWritten Rows the reader reported with the stage, such as on done.
 	RowsWritten *int64 `json:"rowsWritten,omitempty"`
 
@@ -2361,12 +2376,6 @@ type PayloadsDataCatalogColumnPii string
 // PayloadsDataCatalogColumnProtection How the column's values are stored in this table, from the hash, encrypt and exclude settings of the Artie pipelines writing it. hashed, encrypted or excluded: a pipeline hashes, encrypts or no longer writes it, but if several source tables write this table, only some may, and the rest write it as the source has it. An excluded column's values are from before it was excluded, and it shows only until the next sync drops the column from the catalog. plain: no setting Artie could read names it, so treat it as stored as the source has it, except JSONB columns a table encrypts as a whole, which aren't detected. unknown: Artie doesn't write this table now (a source, dbt model, other warehouse table, or a paused Artie table with no setting naming the column), so don't say it's protected or not. It's the settings now, so rows written before a setting changed may differ, and it covers only this table: the source keeps its own values.
 type PayloadsDataCatalogColumnProtection string
 
-// PayloadsDataCatalogDatabase defines model for PayloadsDataCatalogDatabase.
-type PayloadsDataCatalogDatabase struct {
-	// Name The database name.
-	Name string `json:"name"`
-}
-
 // PayloadsDataCatalogDbt defines model for PayloadsDataCatalogDbt.
 type PayloadsDataCatalogDbt struct {
 	LastBuiltAt     time.Time                             `json:"lastBuiltAt"`
@@ -2446,6 +2455,9 @@ type PayloadsDataCatalogImpact struct {
 	// DownstreamCount How many downstream tables there are. More than the tables listed when the list was cut at 50.
 	DownstreamCount int `json:"downstreamCount"`
 
+	// MissingPermissions Warehouse permissions Artie's role lacked during the last sync, on the given table's connector or any downstream table's, which may leave downstream lineage incomplete.
+	MissingPermissions *[]PayloadsDataCatalogMissingPermission `json:"missingPermissions,omitempty"`
+
 	// Owners The emails of every downstream table's owner, including tables cut from the list, so they can be told before a change.
 	Owners []string `json:"owners"`
 }
@@ -2458,29 +2470,20 @@ type PayloadsDataCatalogJoin struct {
 	Table      PayloadsDataCatalogTableRef `json:"table"`
 }
 
-// PayloadsDataCatalogMatch defines model for PayloadsDataCatalogMatch.
-type PayloadsDataCatalogMatch struct {
-	// ConnectorUUID The source connector the object belongs to, usable as {uuid} in the connector_fetch_* tools.
-	ConnectorUUID openapi_types.UUID `json:"connectorUUID"`
+// PayloadsDataCatalogMissingPermission defines model for PayloadsDataCatalogMissingPermission.
+type PayloadsDataCatalogMissingPermission struct {
+	// GrantSql SQL an administrator can run to grant the permission. It switches to ACCOUNTADMIN first, since granting SNOWFLAKE database roles needs it. <your_artie_role> is a placeholder for the role set on the Snowflake connector, so replace it before running.
+	GrantSql string `json:"grantSql"`
 
-	// Object The matched database, schema or table; exactly one of its fields is set.
-	Object PayloadsDataCatalogMatchedObject `json:"object"`
+	// Impact What catalog data is incomplete or missing without this permission.
+	Impact string `json:"impact"`
 
-	// Score Search relevance score; higher is a better match.
-	Score float64 `json:"score"`
+	// Permission Identifier of the missing warehouse permission.
+	Permission PayloadsDataCatalogMissingPermissionPermission `json:"permission"`
 }
 
-// PayloadsDataCatalogMatchedObject defines model for PayloadsDataCatalogMatchedObject.
-type PayloadsDataCatalogMatchedObject struct {
-	// Database Set when the hit is a database.
-	Database *PayloadsDataCatalogDatabase `json:"database,omitempty"`
-
-	// Schema Set when the hit is a schema.
-	Schema *PayloadsDataCatalogSchema `json:"schema,omitempty"`
-
-	// Table Set when the hit is a table.
-	Table *PayloadsDataCatalogTable `json:"table,omitempty"`
-}
+// PayloadsDataCatalogMissingPermissionPermission Identifier of the missing warehouse permission.
+type PayloadsDataCatalogMissingPermissionPermission string
 
 // PayloadsDataCatalogPIIColumn defines model for PayloadsDataCatalogPIIColumn.
 type PayloadsDataCatalogPIIColumn struct {
@@ -2526,15 +2529,6 @@ type PayloadsDataCatalogQuery struct {
 	User *string `json:"user,omitempty"`
 }
 
-// PayloadsDataCatalogSchema defines model for PayloadsDataCatalogSchema.
-type PayloadsDataCatalogSchema struct {
-	// DatabaseName The database the schema is in.
-	DatabaseName string `json:"databaseName"`
-
-	// Name The schema name.
-	Name string `json:"name"`
-}
-
 // PayloadsDataCatalogSchemaChange defines model for PayloadsDataCatalogSchemaChange.
 type PayloadsDataCatalogSchemaChange struct {
 	// At When the sync that found the change ran.
@@ -2557,24 +2551,6 @@ type PayloadsDataCatalogSchemaChange struct {
 
 // PayloadsDataCatalogSchemaChangeKind defines model for PayloadsDataCatalogSchemaChange.Kind.
 type PayloadsDataCatalogSchemaChangeKind string
-
-// PayloadsDataCatalogSearchRequest defines model for PayloadsDataCatalogSearchRequest.
-type PayloadsDataCatalogSearchRequest struct {
-	// Query Text to match against database, schema and table names. Matches substrings case-insensitively and tolerates typos. At most 100 characters.
-	Query *string `json:"query,omitempty"`
-}
-
-// PayloadsDataCatalogTable defines model for PayloadsDataCatalogTable.
-type PayloadsDataCatalogTable struct {
-	// DatabaseName The database the table is in.
-	DatabaseName string `json:"databaseName"`
-
-	// Name The table name.
-	Name string `json:"name"`
-
-	// SchemaName The schema the table is in.
-	SchemaName string `json:"schemaName"`
-}
 
 // PayloadsDataCatalogTableContext defines model for PayloadsDataCatalogTableContext.
 type PayloadsDataCatalogTableContext struct {
@@ -2603,6 +2579,9 @@ type PayloadsDataCatalogTableContext struct {
 
 	// Kind source_table: in a database Artie reads. destination_table: written by an Artie pipeline. dbt_model: built by dbt. warehouse_table: another warehouse table.
 	Kind PayloadsDataCatalogTableContextKind `json:"kind"`
+
+	// MissingPermissions Warehouse permissions Artie's role lacked during the last sync, explaining incomplete discovery, usage, or lineage and how to grant them.
+	MissingPermissions *[]PayloadsDataCatalogMissingPermission `json:"missingPermissions,omitempty"`
 
 	// OftenJoinedWith Tables queries joined this one to, most joined first, up to 10.
 	OftenJoinedWith []PayloadsDataCatalogJoin `json:"oftenJoinedWith"`
@@ -2877,9 +2856,6 @@ type PayloadsFullPipeline struct {
 	// HistoryBackfillStages The latest backfill stage of each history table that recorded one. Can be stale once a table stops backfilling; read with hasBackfillingTables.
 	HistoryBackfillStages *[]PayloadsBackfillStageEvent `json:"historyBackfillStages,omitempty"`
 
-	// IcebergNativeEngine True when an Iceberg pipeline writes with the native engine, the only one that can create v3 tables.
-	IcebergNativeEngine *bool `json:"icebergNativeEngine,omitempty"`
-
 	// IsDeploying True while a deploy of the pipeline is in progress.
 	IsDeploying bool `json:"isDeploying"`
 
@@ -2915,6 +2891,9 @@ type PayloadsFullPipeline struct {
 
 	// Tables The pipeline's tables, with their UUIDs and status.
 	Tables []PayloadsTable `json:"tables"`
+
+	// TransferWorkers The number of Transfer workers Artie set for this pipeline. Tables are spread across them by table UUID. Not set when tables are packed into workers automatically.
+	TransferWorkers *int `json:"transferWorkers,omitempty"`
 
 	// Uuid The pipeline's UUID.
 	Uuid openapi_types.UUID `json:"uuid"`
@@ -4070,6 +4049,9 @@ type PayloadsRangeSettings struct {
 type PayloadsRowIDSettings struct {
 	// Enabled When true, the backfill reads the table in ROWID ranges, in storage order, instead of paging by primary key. Needs Oracle 19c+ and SELECT on V$DATABASE, DBA_EXTENTS, DBA_OBJECTS and DBA_SEGMENTS; without them the backfill fails. Tables that can't be read by ROWID (index-organized, row movement, a standby, ...) are still paged by key.
 	Enabled *bool `json:"enabled,omitempty"`
+
+	// MaxParallelism How many ROWID ranges are read at once, each in its own session on the source, up to the company's backfill parallelism limit; 0 reads one at a time.
+	MaxParallelism *int `json:"maxParallelism,omitempty"`
 }
 
 // PayloadsS3CSVParser defines model for PayloadsS3CSVParser.
@@ -4427,6 +4409,9 @@ type PayloadsSourceReaderSettingsPayload struct {
 	// PublishViaPartitionRoot Postgres only: create the publication with publish_via_partition_root, so changes to partitions are published as the parent table.
 	PublishViaPartitionRoot *bool `json:"publishViaPartitionRoot,omitempty"`
 
+	// ReplicateTruncates Postgres only: a TRUNCATE of a streamed table empties its destination table. On the Kafka queue, every record of a table then goes to one partition. Tables unified across schemas, single partitions of a partitioned table, and soft delete, history and append-only modes skip truncates.
+	ReplicateTruncates *bool `json:"replicateTruncates,omitempty"`
+
 	// ReplicationSlotOverride Postgres only: the replication slot to read from. Empty uses artie.
 	ReplicationSlotOverride *string `json:"replicationSlotOverride,omitempty"`
 
@@ -4462,9 +4447,6 @@ type PayloadsSourceReaderSettingsPayload struct {
 
 	// UseNumericTypesForMoney SQL Server only: read MONEY as NUMERIC(19,4) and SMALLMONEY as NUMERIC(10,4).
 	UseNumericTypesForMoney *bool `json:"useNumericTypesForMoney,omitempty"`
-
-	// UseReaderForOracleStreaming Oracle only: stream changes with Artie Reader (LogMiner) instead of Debezium.
-	UseReaderForOracleStreaming *bool `json:"useReaderForOracleStreaming,omitempty"`
 }
 
 // PayloadsSourceReaderSettingsPayloadMessageCompression Set to gzip to gzip-compress each whole Kafka message value. Can't be combined with column-level compression.
@@ -4529,13 +4511,13 @@ type PayloadsSpecificConfig struct {
 	// FolderName S3, GCS and Delta Lake only: the folder in the bucket to write under.
 	FolderName *string `json:"folderName,omitempty"`
 
-	// IcebergFormatVersion Iceberg only: the format new tables are created with on REST catalogs with the native engine; empty means v2. Tables can't be downgraded from v3.
+	// IcebergFormatVersion Iceberg only: the format new tables are created with; empty means v2. v3 needs a catalog type on the destination. The API never defaults it to v3; the dashboard picks v3 for new drafts on a catalog that allows it. Tables can't be downgraded from v3.
 	IcebergFormatVersion *PayloadsSpecificConfigIcebergFormatVersion `json:"icebergFormatVersion,omitempty"`
 
-	// IcebergJSONAsVariant Iceberg only: store JSON columns as v3 VARIANT instead of strings. Requires native engine, format v3, and a non-S3 Tables catalog.
+	// IcebergJSONAsVariant Iceberg only: store JSON columns as v3 VARIANT instead of strings. Requires format v3.
 	IcebergJSONAsVariant *bool `json:"icebergJSONAsVariant,omitempty"`
 
-	// IcebergMetadataCompression Iceberg only: metadata compression codec (none, gzip, or zstd on native engine).
+	// IcebergMetadataCompression Iceberg only: metadata compression codec (none, gzip, or zstd).
 	IcebergMetadataCompression *string `json:"icebergMetadataCompression,omitempty"`
 
 	// IcebergParquetCompression Iceberg only: Parquet compression codec (zstd, snappy, gzip, lz4, brotli, uncompressed).
@@ -4563,7 +4545,7 @@ type PayloadsSpecificConfig struct {
 	UseSameSchemaAsSource *bool `json:"useSameSchemaAsSource,omitempty"`
 }
 
-// PayloadsSpecificConfigIcebergFormatVersion Iceberg only: the format new tables are created with on REST catalogs with the native engine; empty means v2. Tables can't be downgraded from v3.
+// PayloadsSpecificConfigIcebergFormatVersion Iceberg only: the format new tables are created with; empty means v2. v3 needs a catalog type on the destination. The API never defaults it to v3; the dashboard picks v3 for new drafts on a catalog that allows it. Tables can't be downgraded from v3.
 type PayloadsSpecificConfigIcebergFormatVersion string
 
 // PayloadsStaticColumn defines model for PayloadsStaticColumn.
@@ -5446,8 +5428,20 @@ type PayloadsWebhookReplicationError struct {
 	Message    string                        `json:"message"`
 	Pipelines  []PayloadsWebhookPipelineInfo `json:"pipelines"`
 	Properties struct {
+		// Database Destination database of the first table that failed to flush, when the error is about tables (scrubbed).
+		Database *string `json:"database,omitempty"`
+
 		// Error Full error string (scrubbed).
 		Error string `json:"error"`
+
+		// FailedTables The tables that failed to flush, first failure first and at most 50, each with its destination `schema`, `table` and its own `error`, cut to 2 KiB (scrubbed).
+		FailedTables *[]map[string]interface{} `json:"failed_tables,omitempty"`
+
+		// Schema Destination schema of the first table that failed to flush, when the error is about tables (scrubbed).
+		Schema *string `json:"schema,omitempty"`
+
+		// Table Destination table of the first table that failed to flush, when the error is about tables (scrubbed).
+		Table *string `json:"table,omitempty"`
 
 		// Topic Kafka topic the failure is scoped to, when the error is topic-specific (scrubbed).
 		Topic *string `json:"topic,omitempty"`
@@ -6929,6 +6923,12 @@ type PipelineTriggerAutomaticSchemaChangesParams struct {
 	ForceRefresh *bool `form:"forceRefresh,omitempty" json:"forceRefresh,omitempty"`
 }
 
+// PipelineErrorLogsParams defines parameters for PipelineErrorLogs.
+type PipelineErrorLogsParams struct {
+	// Limit Maximum number of error logs to return, from 1 to 500. Defaults to 100.
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
 // PipelineUsageParams defines parameters for PipelineUsage.
 type PipelineUsageParams struct {
 	// From Start of the time window.
@@ -6988,9 +6988,6 @@ type ConnectorDropPostgresReplicationSlotJSONRequestBody = RouterConnectorDropRe
 
 // ConnectorStartDynamoDbExportJSONRequestBody defines body for ConnectorStartDynamoDbExport for application/json ContentType.
 type ConnectorStartDynamoDbExportJSONRequestBody = RouterConnectorStartDynamoDBExportRequest
-
-// DataCatalogSearchJSONRequestBody defines body for DataCatalogSearch for application/json ContentType.
-type DataCatalogSearchJSONRequestBody = PayloadsDataCatalogSearchRequest
 
 // EncryptionKeyCreateJSONRequestBody defines body for EncryptionKeyCreate for application/json ContentType.
 type EncryptionKeyCreateJSONRequestBody = RouterCreateEncryptionKeyRequest
@@ -8720,24 +8717,6 @@ type ClientInterface interface {
 	// Corresponds with GET /data-catalog/pii-columns (the `DataCatalogPiiColumns` operationId).
 	DataCatalogPiiColumns(ctx context.Context, params *DataCatalogPiiColumnsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// DataCatalogSearchWithBody Search the data catalog
-	//
-	// Searches across the company's data catalog using full-text search.
-	//
-	// Takes any type of body and a specified content type.
-	//
-	// Corresponds with POST /data-catalog/search (the `DataCatalogSearch` operationId).
-	DataCatalogSearchWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
-
-	// DataCatalogSearch Search the data catalog
-	//
-	// Searches across the company's data catalog using full-text search.
-	//
-	// Takes a body of the `application/json` content type.
-	//
-	// Corresponds with POST /data-catalog/search (the `DataCatalogSearch` operationId).
-	DataCatalogSearch(ctx context.Context, body DataCatalogSearchJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
-
 	// DataCatalogTableSearch Search the data catalog's tables
 	//
 	// Returns the tables in the company's last catalog sync that match every word of the query, best match first, with what people wrote about them in Artie. A company without a synced catalog gets available false and a message, not an error.
@@ -9609,10 +9588,10 @@ type ClientInterface interface {
 
 	// PipelineErrorLogs List pipeline error logs
 	//
-	// Returns recent error logs for the specified pipeline (message, errorDetail, table/schema, timestamps). MCP clients pass the pipeline uuid only.
+	// Returns recent error logs for the specified pipeline (message, errorDetail, table/schema, timestamps), newest first, defaulting to 100 logs (up to 500 via limit).
 	//
 	// Corresponds with GET /pipelines/{uuid}/error-logs (the `PipelineErrorLogs` operationId).
-	PipelineErrorLogs(ctx context.Context, uuid string, reqEditors ...RequestEditorFn) (*http.Response, error)
+	PipelineErrorLogs(ctx context.Context, uuid string, params *PipelineErrorLogsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// PipelineStartWithBody Start pipeline
 	//
@@ -10811,44 +10790,6 @@ func (c *Client) ConnectorFetchTables(ctx context.Context, uuid string, params *
 // Corresponds with GET /data-catalog/pii-columns (the `DataCatalogPiiColumns` operationId).
 func (c *Client) DataCatalogPiiColumns(ctx context.Context, params *DataCatalogPiiColumnsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewDataCatalogPiiColumnsRequest(c.Server, params)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-// DataCatalogSearchWithBody Search the data catalog
-//
-// Searches across the company's data catalog using full-text search.
-//
-// Takes any type of body and a specified content type.
-//
-// Corresponds with POST /data-catalog/search (the `DataCatalogSearch` operationId).
-func (c *Client) DataCatalogSearchWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewDataCatalogSearchRequestWithBody(c.Server, contentType, body)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-// DataCatalogSearch Search the data catalog
-//
-// Searches across the company's data catalog using full-text search.
-//
-// Takes a body of the `application/json` content type.
-//
-// Corresponds with POST /data-catalog/search (the `DataCatalogSearch` operationId).
-func (c *Client) DataCatalogSearch(ctx context.Context, body DataCatalogSearchJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewDataCatalogSearchRequest(c.Server, body)
 	if err != nil {
 		return nil, err
 	}
@@ -12800,11 +12741,11 @@ func (c *Client) PipelineDetectSchemaChanges(ctx context.Context, uuid string, r
 
 // PipelineErrorLogs List pipeline error logs
 //
-// Returns recent error logs for the specified pipeline (message, errorDetail, table/schema, timestamps). MCP clients pass the pipeline uuid only.
+// Returns recent error logs for the specified pipeline (message, errorDetail, table/schema, timestamps), newest first, defaulting to 100 logs (up to 500 via limit).
 //
 // Corresponds with GET /pipelines/{uuid}/error-logs (the `PipelineErrorLogs` operationId).
-func (c *Client) PipelineErrorLogs(ctx context.Context, uuid string, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPipelineErrorLogsRequest(c.Server, uuid)
+func (c *Client) PipelineErrorLogs(ctx context.Context, uuid string, params *PipelineErrorLogsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPipelineErrorLogsRequest(c.Server, uuid, params)
 	if err != nil {
 		return nil, err
 	}
@@ -15096,46 +15037,6 @@ func NewDataCatalogPiiColumnsRequest(server string, params *DataCatalogPiiColumn
 	if err != nil {
 		return nil, err
 	}
-
-	return req, nil
-}
-
-// NewDataCatalogSearchRequest calls the generic DataCatalogSearch builder with application/json body
-func NewDataCatalogSearchRequest(server string, body DataCatalogSearchJSONRequestBody) (*http.Request, error) {
-	var bodyReader io.Reader
-	buf, err := json.Marshal(body)
-	if err != nil {
-		return nil, err
-	}
-	bodyReader = bytes.NewReader(buf)
-	return NewDataCatalogSearchRequestWithBody(server, "application/json", bodyReader)
-}
-
-// NewDataCatalogSearchRequestWithBody constructs an http.Request for the DataCatalogSearch method, with any body, and a specified content type
-func NewDataCatalogSearchRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
-	var err error
-
-	serverURL, err := url.Parse(server)
-	if err != nil {
-		return nil, err
-	}
-
-	operationPath := fmt.Sprintf("/data-catalog/search")
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
-
-	queryURL, err := serverURL.Parse(operationPath)
-	if err != nil {
-		return nil, err
-	}
-
-	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
-	if err != nil {
-		return nil, err
-	}
-
-	req.Header.Add("Content-Type", contentType)
 
 	return req, nil
 }
@@ -18792,7 +18693,7 @@ func NewPipelineDetectSchemaChangesRequest(server string, uuid string) (*http.Re
 }
 
 // NewPipelineErrorLogsRequest constructs an http.Request for the PipelineErrorLogs method
-func NewPipelineErrorLogsRequest(server string, uuid string) (*http.Request, error) {
+func NewPipelineErrorLogsRequest(server string, uuid string, params *PipelineErrorLogsParams) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -18815,6 +18716,33 @@ func NewPipelineErrorLogsRequest(server string, uuid string) (*http.Request, err
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
 		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
@@ -20386,24 +20314,6 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /data-catalog/pii-columns (the `DataCatalogPiiColumns` operationId).
 	DataCatalogPiiColumnsWithResponse(ctx context.Context, params *DataCatalogPiiColumnsParams, reqEditors ...RequestEditorFn) (*DataCatalogPiiColumnsResponse, error)
 
-	// DataCatalogSearchWithBodyWithResponse Search the data catalog
-	//
-	// Searches across the company's data catalog using full-text search.
-	//
-	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
-	//
-	// Corresponds with POST /data-catalog/search (the `DataCatalogSearch` operationId).
-	DataCatalogSearchWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DataCatalogSearchResponse, error)
-
-	// DataCatalogSearchWithResponse Search the data catalog
-	//
-	// Searches across the company's data catalog using full-text search.
-	//
-	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
-	//
-	// Corresponds with POST /data-catalog/search (the `DataCatalogSearch` operationId).
-	DataCatalogSearchWithResponse(ctx context.Context, body DataCatalogSearchJSONRequestBody, reqEditors ...RequestEditorFn) (*DataCatalogSearchResponse, error)
-
 	// DataCatalogTableSearchWithResponse Search the data catalog's tables
 	//
 	// Returns the tables in the company's last catalog sync that match every word of the query, best match first, with what people wrote about them in Artie. A company without a synced catalog gets available false and a message, not an error.
@@ -21369,12 +21279,12 @@ type ClientWithResponsesInterface interface {
 
 	// PipelineErrorLogsWithResponse List pipeline error logs
 	//
-	// Returns recent error logs for the specified pipeline (message, errorDetail, table/schema, timestamps). MCP clients pass the pipeline uuid only.
+	// Returns recent error logs for the specified pipeline (message, errorDetail, table/schema, timestamps), newest first, defaulting to 100 logs (up to 500 via limit).
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with GET /pipelines/{uuid}/error-logs (the `PipelineErrorLogs` operationId).
-	PipelineErrorLogsWithResponse(ctx context.Context, uuid string, reqEditors ...RequestEditorFn) (*PipelineErrorLogsResponse, error)
+	PipelineErrorLogsWithResponse(ctx context.Context, uuid string, params *PipelineErrorLogsParams, reqEditors ...RequestEditorFn) (*PipelineErrorLogsResponse, error)
 
 	// PipelineStartWithBodyWithResponse Start pipeline
 	//
@@ -22962,47 +22872,6 @@ func (r DataCatalogPiiColumnsResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r DataCatalogPiiColumnsResponse) ContentType() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Header.Get("Content-Type")
-	}
-	return ""
-}
-
-type DataCatalogSearchResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
-	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *ListResponseBodyDataCatalogMatch
-}
-
-// GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r DataCatalogSearchResponse) GetJSON200() *ListResponseBodyDataCatalogMatch {
-	return r.JSON200
-}
-
-// GetBody returns the raw response body bytes
-func (r DataCatalogSearchResponse) GetBody() []byte {
-	return r.Body
-}
-
-// Status returns HTTPResponse.Status
-func (r DataCatalogSearchResponse) Status() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Status
-	}
-	return http.StatusText(0)
-}
-
-// StatusCode returns HTTPResponse.StatusCode
-func (r DataCatalogSearchResponse) StatusCode() int {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.StatusCode
-	}
-	return 0
-}
-
-// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
-func (r DataCatalogSearchResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -27879,36 +27748,6 @@ func (c *ClientWithResponses) DataCatalogPiiColumnsWithResponse(ctx context.Cont
 	return ParseDataCatalogPiiColumnsResponse(rsp)
 }
 
-// DataCatalogSearchWithBodyWithResponse Search the data catalog
-//
-// Searches across the company's data catalog using full-text search.
-//
-// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
-//
-// Corresponds with POST /data-catalog/search (the `DataCatalogSearch` operationId).
-func (c *ClientWithResponses) DataCatalogSearchWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DataCatalogSearchResponse, error) {
-	rsp, err := c.DataCatalogSearchWithBody(ctx, contentType, body, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseDataCatalogSearchResponse(rsp)
-}
-
-// DataCatalogSearchWithResponse Search the data catalog
-//
-// Searches across the company's data catalog using full-text search.
-//
-// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
-//
-// Corresponds with POST /data-catalog/search (the `DataCatalogSearch` operationId).
-func (c *ClientWithResponses) DataCatalogSearchWithResponse(ctx context.Context, body DataCatalogSearchJSONRequestBody, reqEditors ...RequestEditorFn) (*DataCatalogSearchResponse, error) {
-	rsp, err := c.DataCatalogSearch(ctx, body, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseDataCatalogSearchResponse(rsp)
-}
-
 // DataCatalogTableSearchWithResponse Search the data catalog's tables
 //
 // Returns the tables in the company's last catalog sync that match every word of the query, best match first, with what people wrote about them in Artie. A company without a synced catalog gets available false and a message, not an error.
@@ -29516,13 +29355,13 @@ func (c *ClientWithResponses) PipelineDetectSchemaChangesWithResponse(ctx contex
 
 // PipelineErrorLogsWithResponse List pipeline error logs
 //
-// Returns recent error logs for the specified pipeline (message, errorDetail, table/schema, timestamps). MCP clients pass the pipeline uuid only.
+// Returns recent error logs for the specified pipeline (message, errorDetail, table/schema, timestamps), newest first, defaulting to 100 logs (up to 500 via limit).
 //
 // Returns a wrapper object for the known response body format(s).
 //
 // Corresponds with GET /pipelines/{uuid}/error-logs (the `PipelineErrorLogs` operationId).
-func (c *ClientWithResponses) PipelineErrorLogsWithResponse(ctx context.Context, uuid string, reqEditors ...RequestEditorFn) (*PipelineErrorLogsResponse, error) {
-	rsp, err := c.PipelineErrorLogs(ctx, uuid, reqEditors...)
+func (c *ClientWithResponses) PipelineErrorLogsWithResponse(ctx context.Context, uuid string, params *PipelineErrorLogsParams, reqEditors ...RequestEditorFn) (*PipelineErrorLogsResponse, error) {
+	rsp, err := c.PipelineErrorLogs(ctx, uuid, params, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
@@ -31008,38 +30847,6 @@ func ParseDataCatalogPiiColumnsResponse(rsp *http.Response) (*DataCatalogPiiColu
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest RouterDataCatalogPIIColumnsResponse
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON200 = &dest
-
-	case rsp.StatusCode == 400:
-		break // No content-type
-
-	case rsp.StatusCode == 500:
-		break // No content-type
-
-	}
-
-	return response, nil
-}
-
-// ParseDataCatalogSearchResponse parses an HTTP response from a DataCatalogSearchWithResponse call
-func ParseDataCatalogSearchResponse(rsp *http.Response) (*DataCatalogSearchResponse, error) {
-	bodyBytes, err := io.ReadAll(rsp.Body)
-	defer func() { _ = rsp.Body.Close() }()
-	if err != nil {
-		return nil, err
-	}
-
-	response := &DataCatalogSearchResponse{
-		Body:         bodyBytes,
-		HTTPResponse: rsp,
-	}
-
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest ListResponseBodyDataCatalogMatch
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -33565,6 +33372,9 @@ func ParsePipelineErrorLogsResponse(rsp *http.Response) (*PipelineErrorLogsRespo
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case rsp.StatusCode == 400:
+		break // No content-type
 
 	case rsp.StatusCode == 404:
 		break // No content-type
