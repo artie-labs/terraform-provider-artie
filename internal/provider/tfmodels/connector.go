@@ -2,6 +2,9 @@ package tfmodels
 
 import (
 	"fmt"
+	"net/url"
+	"regexp"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -204,6 +207,45 @@ func smbSharePrivateLinkConfigured(prior Connector) bool {
 	return !IsKnownAndEmpty(prior.SMBShareConfig.PrivateLinkUUID)
 }
 
+// snowflakeAccountIDPattern matches dashboard's connconfig.SnowflakeConfig.SnowflakeAccount.
+var snowflakeAccountIDPattern = regexp.MustCompile(`^[a-zA-Z]{1}[a-zA-Z0-9-_]*$`)
+
+// snowflakeGeneratedLabel returns the display label the API builds for an unnamed Snowflake connector
+// ("Snowflake (<account>)"), matching dashboard's connectorDisplayName, or "" when the account cannot be parsed.
+func snowflakeGeneratedLabel(config ConnectorConfig) string {
+	account := snowflakeAccount(config)
+	if account == "" {
+		return ""
+	}
+	return fmt.Sprintf("Snowflake (%s)", account)
+}
+
+func snowflakeAccount(config ConnectorConfig) string {
+	if config.SnowflakeAccountIdentifier != "" {
+		parts := strings.Split(config.SnowflakeAccountIdentifier, "-")
+		if len(parts) != 2 || strings.TrimSpace(parts[0]) == "" || strings.TrimSpace(parts[1]) == "" {
+			return ""
+		}
+		return config.SnowflakeAccountIdentifier
+	}
+	if config.SnowflakeAccountURL == "" {
+		return ""
+	}
+	accountURL, err := url.Parse(config.SnowflakeAccountURL)
+	if err != nil || accountURL.Scheme != "https" {
+		return ""
+	}
+	subdomain, ok := strings.CutSuffix(accountURL.Host, ".snowflakecomputing.com")
+	if !ok {
+		return ""
+	}
+	account, _, _ := strings.Cut(strings.Replace(subdomain, "_", ".", 1), ".")
+	if !snowflakeAccountIDPattern.MatchString(account) {
+		return ""
+	}
+	return account
+}
+
 // ConnectorFromAPIModel converts an API connector into the Terraform model. prior is the plan or state the request
 // started from; its secrets replace any the API returned masked. An import has no prior, so its secrets are all masked.
 func ConnectorFromAPIModel(apiModel openapi.PayloadsFullConnector, prior Connector) (Connector, diag.Diagnostics) {
@@ -227,11 +269,12 @@ func ConnectorFromAPIModel(apiModel openapi.PayloadsFullConnector, prior Connect
 	}
 
 	name := types.StringValue(apiModel.Label)
-	// An unnamed Snowflake connector reads back a generated "Snowflake (<account>)" label; keep "" when the prior plan
-	// or state has no name so omitting name or setting name = "" doesn't cause an inconsistent result or persist the
-	// generated label on update.
-	if apiModel.Type == openapi.EnumsConnectorSlugSnowflake && !prior.Type.IsNull() && prior.Name.ValueString() == "" {
-		name = types.StringValue("")
+	// An unnamed Snowflake connector reads back a generated "Snowflake (<account>)" label; normalize it to "" unless
+	// prior already had that exact name, so omitted/empty names and imports stay unnamed while UI renames are preserved.
+	if apiModel.Type == openapi.EnumsConnectorSlugSnowflake {
+		if generated := snowflakeGeneratedLabel(config); generated != "" && apiModel.Label == generated && prior.Name.ValueString() != generated {
+			name = types.StringValue("")
+		}
 	}
 
 	connector := Connector{

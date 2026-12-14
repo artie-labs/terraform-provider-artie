@@ -646,7 +646,17 @@ func TestConnectorOmittedName(t *testing.T) {
 			"uuid": "0b9e1c55-6a4f-4a8e-9c35-6d5f2f1b6a01",
 			"type": "snowflake",
 			"label": "`+label+`",
-			"sharedConfig": {"accountIdentifier": "acme", "username": "artie", "password": "secret", "virtualDWH": "COMPUTE_WH"}
+			"sharedConfig": {"accountIdentifier": "acme-prod", "username": "artie", "password": "secret", "virtualDWH": "COMPUTE_WH"}
+		}`), &connector))
+		return connector
+	}
+	snowflakeURLAPI := func(accountURL, label string) openapi.PayloadsFullConnector {
+		var connector openapi.PayloadsFullConnector
+		require.NoError(t, json.Unmarshal([]byte(`{
+			"uuid": "0b9e1c55-6a4f-4a8e-9c35-6d5f2f1b6a01",
+			"type": "snowflake",
+			"label": "`+label+`",
+			"sharedConfig": {"accountURL": "`+accountURL+`", "username": "artie", "password": "secret", "virtualDWH": "COMPUTE_WH"}
 		}`), &connector))
 		return connector
 	}
@@ -655,24 +665,44 @@ func TestConnectorOmittedName(t *testing.T) {
 			Type: types.StringValue("snowflake"),
 			Name: name,
 			SnowflakeConfig: &SnowflakeSharedConfig{
-				AccountIdentifier: types.StringValue("acme"),
+				AccountIdentifier: types.StringValue("acme-prod"),
 				Username:          types.StringValue("artie"),
 				Password:          types.StringValue("secret"),
 				VirtualDWH:        types.StringValue("COMPUTE_WH"),
 			},
 		}
 	}
+	importPrior := Connector{UUID: types.StringValue("0b9e1c55-6a4f-4a8e-9c35-6d5f2f1b6a01")}
+
 	{
-		// Omitted name on Snowflake create (unknown in plan): keep "" instead of the API's generated label
-		connector, diags := ConnectorFromAPIModel(snowflakeAPI("Snowflake (acme)"), snowflakePrior(types.StringUnknown()))
+		// Omitted name on Snowflake create (unknown in plan): normalize generated label to ""
+		connector, diags := ConnectorFromAPIModel(snowflakeAPI("Snowflake (acme-prod)"), snowflakePrior(types.StringUnknown()))
 		require.False(t, diags.HasError(), diags)
 		assert.Equal(t, types.StringValue(""), connector.Name)
 	}
 	{
-		// Explicit empty name on Snowflake: keep "" so apply doesn't fail with an inconsistent result
-		connector, diags := ConnectorFromAPIModel(snowflakeAPI("Snowflake (acme)"), snowflakePrior(types.StringValue("")))
+		// Prior "" with generated Snowflake label: normalize to "" so apply doesn't fail with an inconsistent result
+		connector, diags := ConnectorFromAPIModel(snowflakeAPI("Snowflake (acme-prod)"), snowflakePrior(types.StringValue("")))
 		require.False(t, diags.HasError(), diags)
 		assert.Equal(t, types.StringValue(""), connector.Name)
+	}
+	{
+		// Prior "" with a custom label renamed outside Terraform: preserve the custom label
+		connector, diags := ConnectorFromAPIModel(snowflakeAPI("Analytics Warehouse"), snowflakePrior(types.StringValue("")))
+		require.False(t, diags.HasError(), diags)
+		assert.Equal(t, types.StringValue("Analytics Warehouse"), connector.Name)
+	}
+	{
+		// Import (prior type null) with generated Snowflake label: normalize to "" so later updates don't persist it
+		connector, diags := ConnectorFromAPIModel(snowflakeAPI("Snowflake (acme-prod)"), importPrior)
+		require.False(t, diags.HasError(), diags)
+		assert.Equal(t, types.StringValue(""), connector.Name)
+	}
+	{
+		// Import (prior type null) with custom label: preserve the custom label
+		connector, diags := ConnectorFromAPIModel(snowflakeAPI("Analytics Warehouse"), importPrior)
+		require.False(t, diags.HasError(), diags)
+		assert.Equal(t, types.StringValue("Analytics Warehouse"), connector.Name)
 	}
 	{
 		// Explicit name on Snowflake reads back the API's label, including renames outside Terraform
@@ -681,10 +711,33 @@ func TestConnectorOmittedName(t *testing.T) {
 		assert.Equal(t, types.StringValue("Renamed Warehouse"), connector.Name)
 	}
 	{
-		// Import has no prior type, so it keeps the API's label as returned
-		connector, diags := ConnectorFromAPIModel(snowflakeAPI("Snowflake (acme)"), Connector{UUID: types.StringValue("0b9e1c55-6a4f-4a8e-9c35-6d5f2f1b6a01")})
+		// Explicit name matching the generated Snowflake label stays intact rather than causing an inconsistent result
+		connector, diags := ConnectorFromAPIModel(snowflakeAPI("Snowflake (acme-prod)"), snowflakePrior(types.StringValue("Snowflake (acme-prod)")))
 		require.False(t, diags.HasError(), diags)
-		assert.Equal(t, types.StringValue("Snowflake (acme)"), connector.Name)
+		assert.Equal(t, types.StringValue("Snowflake (acme-prod)"), connector.Name)
+	}
+	{
+		// Legacy Snowflake accountURL formats match dashboard's connectorDisplayName
+		connector, diags := ConnectorFromAPIModel(
+			snowflakeURLAPI("https://wy86584.us-east-2.aws.snowflakecomputing.com/", "Snowflake (wy86584)"),
+			importPrior,
+		)
+		require.False(t, diags.HasError(), diags)
+		assert.Equal(t, types.StringValue(""), connector.Name)
+
+		connector, diags = ConnectorFromAPIModel(
+			snowflakeURLAPI("https://acme-test_aws_us_east_2.snowflakecomputing.com", "Snowflake (acme-test)"),
+			importPrior,
+		)
+		require.False(t, diags.HasError(), diags)
+		assert.Equal(t, types.StringValue(""), connector.Name)
+
+		connector, diags = ConnectorFromAPIModel(
+			snowflakeURLAPI("https://wy86584.us-east-2.aws.snowflakecomputing.com/", "Legacy Warehouse"),
+			importPrior,
+		)
+		require.False(t, diags.HasError(), diags)
+		assert.Equal(t, types.StringValue("Legacy Warehouse"), connector.Name)
 	}
 	{
 		// Unknown name on create is omitted from the request; explicit "" is sent to clear a saved name
