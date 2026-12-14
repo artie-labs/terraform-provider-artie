@@ -8,6 +8,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
@@ -133,4 +134,89 @@ func TestMaxConcurrentSnapshotsPlan(t *testing.T) {
 	assert.Equal(t, types.Int64Value(0), plan(types.Int64Value(0)))
 	// State from before 0 was read back can be null; the API will return 0, so it must stay unknown.
 	assert.True(t, plan(types.Int64Null()).IsUnknown())
+}
+
+func TestPipelineTableMSMFlushCount(t *testing.T) {
+	ctx := t.Context()
+	schemaResp := &resource.SchemaResponse{}
+	(&PipelineResource{}).Schema(ctx, resource.SchemaRequest{}, schemaResp)
+
+	tablesAttr, ok := schemaResp.Schema.Attributes["tables"].(schema.MapNestedAttribute)
+	assert.True(t, ok)
+	attr, ok := tablesAttr.NestedObject.Attributes["msm_flush_count"].(schema.Int64Attribute)
+	assert.True(t, ok)
+
+	{
+		// Schema and model round-trip through tfsdk.State.
+		apiModel := openapi.PayloadsFullPipeline{
+			Uuid:             uuid.New(),
+			Name:             "msm-pipeline",
+			SourceReaderUUID: lib.ToPtr(uuid.New()),
+			DestinationUUID:  lib.ToPtr(uuid.New()),
+			AdvancedSettings: openapi.PayloadsPipelineAdvancedSettings{
+				FlushIntervalSeconds: lib.ToPtr(30),
+				BufferRows:           lib.ToPtr(10000),
+				FlushSizeKb:          lib.ToPtr(51200),
+			},
+			Tables: []openapi.PayloadsTable{
+				{
+					Uuid:   lib.ToPtr(uuid.New()),
+					Name:   lib.ToPtr("events"),
+					Schema: lib.ToPtr("public"),
+					AdvancedSettings: &openapi.PayloadsTableAdvancedSettings{
+						MsmFlushCount: lib.ToPtr(4),
+					},
+				},
+			},
+		}
+
+		model, diags := tfmodels.PipelineFromAPIModel(ctx, apiModel)
+		assert.False(t, diags.HasError(), "unexpected diagnostics: %v", diags)
+
+		state := tfsdk.State{
+			Schema: schemaResp.Schema,
+			Raw:    tftypes.NewValue(schemaResp.Schema.Type().TerraformType(ctx), nil),
+		}
+		assert.False(t, state.Set(ctx, &model).HasError())
+
+		var readBack tfmodels.Pipeline
+		assert.False(t, state.Get(ctx, &readBack).HasError())
+
+		var tables map[string]tfmodels.Table
+		assert.False(t, readBack.Tables.ElementsAs(ctx, &tables, false).HasError())
+		assert.Equal(t, types.Int64Value(4), tables["public.events"].MSMFlushCount)
+	}
+	{
+		// Validator accepts 0 and positive values, rejects negative values.
+		validate := func(val int64) bool {
+			req := validator.Int64Request{
+				Path:        path.Root("tables").AtMapKey("public.events").AtName("msm_flush_count"),
+				ConfigValue: types.Int64Value(val),
+			}
+			resp := &validator.Int64Response{}
+			for _, v := range attr.Validators {
+				v.ValidateInt64(ctx, req, resp)
+			}
+			return resp.Diagnostics.HasError()
+		}
+		assert.False(t, validate(0))
+		assert.False(t, validate(3))
+		assert.True(t, validate(-1))
+	}
+	{
+		// Plan modifier preserves non-null state and keeps null state unknown for upgrade compatibility.
+		priorState := tfsdk.State{Schema: schemaResp.Schema, Raw: tftypes.NewValue(schemaResp.Schema.Type().TerraformType(ctx), nil)}
+		assert.False(t, priorState.SetAttribute(ctx, path.Root("name"), "p").HasError())
+		plan := func(state types.Int64) types.Int64 {
+			req := planmodifier.Int64Request{State: priorState, StateValue: state, PlanValue: types.Int64Unknown(), ConfigValue: types.Int64Null()}
+			resp := &planmodifier.Int64Response{PlanValue: req.PlanValue}
+			for _, m := range attr.PlanModifiers {
+				m.PlanModifyInt64(ctx, req, resp)
+			}
+			return resp.PlanValue
+		}
+		assert.Equal(t, types.Int64Value(0), plan(types.Int64Value(0)))
+		assert.Equal(t, types.Int64Value(4), plan(types.Int64Value(4)))
+		assert.True(t, plan(types.Int64Null()).IsUnknown())
+	}
 }
