@@ -247,7 +247,7 @@ func (deprecatedFalseBoolValidator) ValidateBool(_ context.Context, req validato
 		resp.Diagnostics.AddAttributeError(
 			req.Path,
 			"Deprecated attribute is ignored",
-			"`is_partitioned` is deprecated and ignored by the Artie API. Remove it from your config or set it to false.",
+			fmt.Sprintf("`%s` is deprecated and ignored by the Artie API. Remove it from your config or set it to false.", req.Path),
 		)
 	}
 }
@@ -272,7 +272,7 @@ func (deprecatedEmptyStringValidator) ValidateString(_ context.Context, req vali
 		resp.Diagnostics.AddAttributeError(
 			req.Path,
 			"Deprecated attribute is ignored",
-			"`child_partition_schema_name` is deprecated and ignored by the Artie API. Remove it from your config or leave it empty.",
+			fmt.Sprintf("`%s` is deprecated and ignored by the Artie API. Remove it from your config or leave it empty.", req.Path),
 		)
 	}
 }

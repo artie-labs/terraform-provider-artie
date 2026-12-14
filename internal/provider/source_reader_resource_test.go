@@ -14,6 +14,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"terraform-provider-artie/internal/provider/tfmodels"
 )
@@ -378,15 +379,15 @@ func TestSourceReaderDeprecatedTableFieldValidators(t *testing.T) {
 	(&SourceReaderResource{}).Schema(ctx, resource.SchemaRequest{}, &schemaResp)
 
 	tablesAttr, ok := schemaResp.Schema.Attributes["tables"].(schema.MapNestedAttribute)
-	assert.True(t, ok)
+	require.True(t, ok)
 
 	isPartitionedAttr, ok := tablesAttr.NestedObject.Attributes["is_partitioned"].(schema.BoolAttribute)
-	assert.True(t, ok)
-	assert.NotEmpty(t, isPartitionedAttr.Validators)
+	require.True(t, ok)
+	require.NotEmpty(t, isPartitionedAttr.Validators)
 
 	childSchemaAttr, ok := tablesAttr.NestedObject.Attributes["child_partition_schema_name"].(schema.StringAttribute)
-	assert.True(t, ok)
-	assert.NotEmpty(t, childSchemaAttr.Validators)
+	require.True(t, ok)
+	require.NotEmpty(t, childSchemaAttr.Validators)
 
 	validateBool := func(val types.Bool) *validator.BoolResponse {
 		resp := &validator.BoolResponse{}
@@ -420,7 +421,8 @@ func TestSourceReaderDeprecatedTableFieldValidators(t *testing.T) {
 	}
 	{
 		resp := validateBool(types.BoolValue(true))
-		assert.True(t, resp.Diagnostics.HasError())
+		require.True(t, resp.Diagnostics.HasError())
+		assert.Contains(t, resp.Diagnostics.Errors()[0].Detail(), `tables["public.orders"].is_partitioned`)
 		assert.Contains(t, resp.Diagnostics.Errors()[0].Detail(), "ignored")
 	}
 	{
@@ -431,12 +433,14 @@ func TestSourceReaderDeprecatedTableFieldValidators(t *testing.T) {
 	}
 	{
 		resp := validateString(types.StringValue("partitions"))
-		assert.True(t, resp.Diagnostics.HasError())
+		require.True(t, resp.Diagnostics.HasError())
+		assert.Contains(t, resp.Diagnostics.Errors()[0].Detail(), `tables["public.orders"].child_partition_schema_name`)
 		assert.Contains(t, resp.Diagnostics.Errors()[0].Detail(), "ignored")
 	}
 	{
 		resp := validateString(types.StringValue(" "))
-		assert.True(t, resp.Diagnostics.HasError())
+		require.True(t, resp.Diagnostics.HasError())
+		assert.Contains(t, resp.Diagnostics.Errors()[0].Detail(), `tables["public.orders"].child_partition_schema_name`)
 		assert.Contains(t, resp.Diagnostics.Errors()[0].Detail(), "ignored")
 	}
 }
