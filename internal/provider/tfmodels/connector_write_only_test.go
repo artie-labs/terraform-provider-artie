@@ -216,7 +216,7 @@ func TestConnectorWriteOnlySecretsReachAPIField(t *testing.T) {
 		}
 	}
 	// Every `_wo` secret (S3SharedConfig counts twice, for s3 and delta), so the loop can't pass by finding nothing.
-	assert.Equal(t, 28, checked)
+	assert.Equal(t, 29, checked)
 }
 
 func fieldByTag(structType reflect.Type, tag string) (reflect.StructField, bool) {

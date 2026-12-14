@@ -438,6 +438,27 @@ func TestPipelineFromAPIModel_MaxConcurrentSnapshots(t *testing.T) {
 	assert.Equal(t, int64(6), pipeline.MaxConcurrentSnapshots.ValueInt64())
 }
 
+func TestPipelineMaxConcurrentSnapshots_ZeroRoundTrip(t *testing.T) {
+	tablesMap, mapDiags := types.MapValueFrom(t.Context(), types.ObjectType{AttrTypes: TableAttrTypes}, map[string]Table{})
+	assert.False(t, mapDiags.HasError(), "unexpected diags: %v", mapDiags)
+
+	// 0 (use the company limit) is sent as is.
+	pipeline := Pipeline{
+		Name:                   types.StringValue("test"),
+		Tables:                 tablesMap,
+		DestinationConfig:      &PipelineDestinationConfig{},
+		MaxConcurrentSnapshots: types.Int64Value(0),
+	}
+	apiModel, diags := pipeline.ToAPIModel(t.Context())
+	assert.False(t, diags.HasError(), "unexpected diags: %v", diags)
+	assert.Equal(t, 0, *apiModel.AdvancedSettings.MaxConcurrentSnapshots)
+
+	// The API omits it from the response, and it reads back as 0, not null.
+	readBack, diags := PipelineFromAPIModel(t.Context(), openapi.PayloadsFullPipeline{Uuid: uuid.New(), Name: "test", Tables: []openapi.PayloadsTable{}})
+	assert.False(t, diags.HasError(), "unexpected diags: %v", diags)
+	assert.Equal(t, types.Int64Value(0), readBack.MaxConcurrentSnapshots)
+}
+
 func TestPipelineToAPIModel_OmittedTurboSettings(t *testing.T) {
 	tablesMap, mapDiags := types.MapValueFrom(t.Context(), types.ObjectType{AttrTypes: TableAttrTypes}, map[string]Table{})
 	assert.False(t, mapDiags.HasError(), "unexpected diags: %v", mapDiags)
@@ -523,6 +544,30 @@ func TestFlushConfigFromAPIModel(t *testing.T) {
 		assert.Equal(t, 5000, *apiModel.AdvancedSettings.BufferRows)
 		assert.Equal(t, 1000, *apiModel.AdvancedSettings.FlushSizeKb)
 	}
+}
+
+func TestPipelineFromAPIModel_PartialFlushRules(t *testing.T) {
+	apiModel := openapi.PayloadsFullPipeline{
+		Uuid:   uuid.New(),
+		Name:   "test",
+		Tables: []openapi.PayloadsTable{},
+		AdvancedSettings: openapi.PayloadsPipelineAdvancedSettings{
+			BufferRows: ptr(5000),
+		},
+	}
+
+	pipeline, diags := PipelineFromAPIModel(t.Context(), apiModel)
+	assert.False(t, diags.HasError(), "unexpected diags: %v", diags)
+	flushConfig, diags := buildFlushConfig(t.Context(), pipeline.FlushConfig)
+	assert.False(t, diags.HasError(), "unexpected diags: %v", diags)
+	assert.Equal(t, int64(5000), flushConfig.BufferRows.ValueInt64())
+	assert.True(t, flushConfig.FlushIntervalSeconds.IsNull())
+	assert.True(t, flushConfig.FlushSizeKB.IsNull())
+
+	// With none of them set, flush_rules is a typed null, which the schema accepts.
+	pipeline, diags = PipelineFromAPIModel(t.Context(), openapi.PayloadsFullPipeline{Uuid: uuid.New(), Name: "test", Tables: []openapi.PayloadsTable{}})
+	assert.False(t, diags.HasError(), "unexpected diags: %v", diags)
+	assert.Equal(t, types.ObjectNull(flushAttrTypes), pipeline.FlushConfig)
 }
 
 func TestPipelineToAPIModel_UnknownSettingsAreOmitted(t *testing.T) {

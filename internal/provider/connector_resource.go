@@ -49,6 +49,7 @@ var supportedConnectorTypes = []string{
 	string(openapi.EnumsConnectorSlugIceberg),
 	string(openapi.EnumsConnectorSlugKafka),
 	string(openapi.EnumsConnectorSlugKeyspaces),
+	string(openapi.EnumsConnectorSlugKinesis),
 	string(openapi.EnumsConnectorSlugMongodb),
 	string(openapi.EnumsConnectorSlugMotherduck),
 	string(openapi.EnumsConnectorSlugMssql),
@@ -61,6 +62,7 @@ var supportedConnectorTypes = []string{
 	string(openapi.EnumsConnectorSlugS3),
 	string(openapi.EnumsConnectorSlugSmbShare),
 	string(openapi.EnumsConnectorSlugSnowflake),
+	string(openapi.EnumsConnectorSlugVelodb),
 }
 
 func NewConnectorResource() resource.Resource {
@@ -408,6 +410,29 @@ func (r *ConnectorResource) Schema(ctx context.Context, req resource.SchemaReque
 					"tls":               schema.BoolAttribute{Optional: true, Computed: true, Default: booldefault.StaticBool(false), MarkdownDescription: "Set to `true` to connect over TLS."},
 					"cluster_mode":      schema.BoolAttribute{Optional: true, Computed: true, Default: booldefault.StaticBool(false), MarkdownDescription: "Set to `true` to connect to a Redis Cluster."},
 					"max_stream_length": schema.Int64Attribute{Optional: true, Computed: true, Default: int64default.StaticInt64(0), Validators: []validator.Int64{int64validator.AtLeast(0)}, MarkdownDescription: "Trims each stream to approximately this many entries. `0` never trims."},
+				}),
+			},
+			"kinesis_config": schema.SingleNestedAttribute{
+				MarkdownDescription: "This should be filled out if the connector type is `kinesis` (your own Kinesis streams, which we publish change events to). Kinesis destinations must be enabled for your account. Set exactly one of `stream_name` or `stream_prefix`.",
+				Optional:            true,
+				Attributes: map[string]schema.Attribute{
+					"region":        schema.StringAttribute{Required: true, MarkdownDescription: "The AWS region of the streams, such as `us-east-1`."},
+					"role_arn":      schema.StringAttribute{Required: true, MarkdownDescription: "The ARN of the IAM role we assume to write to the streams."},
+					"external_id":   schema.StringAttribute{Required: true, MarkdownDescription: "The external ID in the role's trust policy."},
+					"stream_name":   schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString(""), Validators: []validator.String{stringvalidator.LengthAtLeast(1), stringvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("stream_prefix"))}, MarkdownDescription: "The stream we publish every table to. You create it."},
+					"stream_prefix": schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString(""), Validators: []validator.String{stringvalidator.LengthAtLeast(1)}, MarkdownDescription: "Gives each table a stream of its own, named like a Kafka topic with this as the prefix, such as `<prefix>.<schema>.<table>` for a PostgreSQL source. You create each stream."},
+				},
+			},
+			"velodb_config": schema.SingleNestedAttribute{
+				MarkdownDescription: "This should be filled out if the connector type is `velodb` (VeloDB or Apache Doris). VeloDB destinations must be enabled for your account.",
+				Optional:            true,
+				Attributes: withWriteOnlySecrets([]string{"password"}, map[string]schema.Attribute{
+					"host":             schema.StringAttribute{Required: true, MarkdownDescription: "The hostname of the frontend."},
+					"query_port":       schema.Int32Attribute{Required: true, Validators: []validator.Int32{int32validator.Between(1, math.MaxUint16)}, MarkdownDescription: "The frontend's MySQL protocol port. The default for Apache Doris is 9030."},
+					"stream_load_port": schema.Int32Attribute{Required: true, Validators: []validator.Int32{int32validator.Between(1, math.MaxUint16)}, MarkdownDescription: "The frontend's HTTP port, which we load data through with Stream Load. The default for Apache Doris is 8030."},
+					"username":         schema.StringAttribute{Required: true, MarkdownDescription: "The username of the service account we should use to connect."},
+					"password":         schema.StringAttribute{Optional: true, Computed: true, Sensitive: true, Default: stringdefault.StaticString(""), MarkdownDescription: "The password of the service account. We recommend storing this in a secret manager and referencing it via a *sensitive* Terraform variable, instead of putting it in plaintext in your Terraform config file."},
+					"disable_tls":      schema.BoolAttribute{Optional: true, Computed: true, Default: booldefault.StaticBool(false), MarkdownDescription: "Set to `true` to connect without TLS."},
 				}),
 			},
 			"documentdb_config": schema.SingleNestedAttribute{
@@ -761,6 +786,14 @@ func (r *ConnectorResource) ValidateConfig(ctx context.Context, req resource.Val
 	case string(openapi.EnumsConnectorSlugRedis):
 		if configData.RedisConfig == nil {
 			resp.Diagnostics.AddError("redis_config is required", "Please provide `redis_config` inside `connector`.")
+		}
+	case string(openapi.EnumsConnectorSlugKinesis):
+		if configData.KinesisConfig == nil {
+			resp.Diagnostics.AddError("kinesis_config is required", "Please provide `kinesis_config` inside `connector`.")
+		}
+	case string(openapi.EnumsConnectorSlugVelodb):
+		if configData.VeloDBConfig == nil {
+			resp.Diagnostics.AddError("velodb_config is required", "Please provide `velodb_config` inside `connector`.")
 		}
 	case string(openapi.EnumsConnectorSlugDocumentdb):
 		if configData.DocumentDBConfig == nil {

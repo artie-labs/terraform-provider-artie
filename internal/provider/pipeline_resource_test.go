@@ -4,7 +4,10 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
@@ -108,4 +111,26 @@ func TestPipelineSchemaMatchesModel_CursorColumn(t *testing.T) {
 	elemDiags := readBack.Tables.ElementsAs(ctx, &tables, false)
 	assert.False(t, elemDiags.HasError(), "unexpected elements diagnostics: %v", elemDiags)
 	assert.Equal(t, types.StringValue("created_at"), tables["analytics.events"].CursorColumn)
+}
+
+func TestMaxConcurrentSnapshotsPlan(t *testing.T) {
+	schemaResp := &resource.SchemaResponse{}
+	(&PipelineResource{}).Schema(t.Context(), resource.SchemaRequest{}, schemaResp)
+	attr, ok := schemaResp.Schema.Attributes["max_concurrent_snapshots"].(schema.Int64Attribute)
+	assert.True(t, ok)
+	// An existing pipeline: the modifiers do nothing while the whole resource state is null.
+	priorState := tfsdk.State{Schema: schemaResp.Schema, Raw: tftypes.NewValue(schemaResp.Schema.Type().TerraformType(t.Context()), nil)}
+	assert.False(t, priorState.SetAttribute(t.Context(), path.Root("name"), "p").HasError())
+	plan := func(state types.Int64) types.Int64 {
+		req := planmodifier.Int64Request{State: priorState, StateValue: state, PlanValue: types.Int64Unknown(), ConfigValue: types.Int64Null()}
+		resp := &planmodifier.Int64Response{PlanValue: req.PlanValue}
+		for _, m := range attr.PlanModifiers {
+			m.PlanModifyInt64(t.Context(), req, resp)
+		}
+		return resp.PlanValue
+	}
+	// Left out of the config, it keeps the value in state.
+	assert.Equal(t, types.Int64Value(0), plan(types.Int64Value(0)))
+	// State from before 0 was read back can be null; the API will return 0, so it must stay unknown.
+	assert.True(t, plan(types.Int64Null()).IsUnknown())
 }
