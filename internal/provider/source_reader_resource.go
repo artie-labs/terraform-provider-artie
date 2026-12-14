@@ -50,7 +50,12 @@ func (r *SourceReaderResource) Schema(ctx context.Context, req resource.SchemaRe
 		Attributes: map[string]schema.Attribute{
 			"uuid":           schema.StringAttribute{Computed: true, PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()}},
 			"connector_uuid": schema.StringAttribute{Required: true, MarkdownDescription: "The source connector that we should read data from."},
-			"name":           schema.StringAttribute{Optional: true, MarkdownDescription: "An optional human-readable label for this source reader."},
+			"name": schema.StringAttribute{
+				Optional:            true,
+				Computed:            true,
+				PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
+				MarkdownDescription: "An optional human-readable label for this source reader. If left out, it keeps the value already saved on the source reader; set it to `\"\"` to clear it.",
+			},
 			"data_plane_name": schema.StringAttribute{
 				MarkdownDescription: "The name of the data plane to deploy this source reader in. If this is not set, we will use the default data plane for your account. To see the full list of supported data planes on your account, click on 'New pipeline' in our UI. Moving an existing source reader to a different data plane destroys and recreates it, so change the data plane of its connector and the pipelines that use it in the same apply. " + dataPlaneReplaceNote,
 				Optional:            true,

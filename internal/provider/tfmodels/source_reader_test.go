@@ -138,3 +138,40 @@ func TestSourceReaderOracleSnapshotServiceNameRoundTrip(t *testing.T) {
 	assert.False(t, diags.HasError())
 	assert.Equal(t, "ORCL_STBY", fromAPI.OracleSnapshotServiceName.ValueString())
 }
+
+func TestSourceReaderOmittedNameRoundTrip(t *testing.T) {
+	{
+		// Omitted name (unknown at create) sends "" and reads back ""
+		model := SourceReader{
+			ConnectorUUID: types.StringValue(uuid.NewString()),
+			Name:          types.StringUnknown(),
+		}
+		payload, diags := model.ToAPIPayload(t.Context())
+		assert.False(t, diags.HasError())
+		assert.Equal(t, "", payload.Name)
+		createReq := SourceReaderCreateRequestFromAPIModel(payload)
+		assert.Equal(t, "", *createReq.Name)
+
+		fromAPI, diags := SourceReaderFromAPIModel(t.Context(), openapi.PayloadsSourceReader{
+			Uuid:          uuid.New(),
+			ConnectorUUID: payload.ConnectorUUID,
+			Name:          "",
+		})
+		assert.False(t, diags.HasError())
+		assert.Equal(t, types.StringValue(""), fromAPI.Name)
+	}
+	{
+		model := SourceReader{
+			UUID:          types.StringValue(uuid.NewString()),
+			ConnectorUUID: types.StringValue(uuid.NewString()),
+			Name:          types.StringValue("Orders reader"),
+		}
+		payload, diags := model.ToAPIModel(t.Context())
+		assert.False(t, diags.HasError())
+		assert.Equal(t, "Orders reader", payload.Name)
+
+		fromAPI, diags := SourceReaderFromAPIModel(t.Context(), payload)
+		assert.False(t, diags.HasError())
+		assert.Equal(t, types.StringValue("Orders reader"), fromAPI.Name)
+	}
+}
