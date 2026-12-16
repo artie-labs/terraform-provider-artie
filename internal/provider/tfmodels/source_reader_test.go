@@ -30,6 +30,32 @@ func TestSourceReaderFailoverReplicationSlotRoundTrip(t *testing.T) {
 	assert.True(t, fromAPI.UseFailoverReplicationSlot.ValueBool())
 }
 
+func TestSourceReaderReplicateTruncatesRoundTrip(t *testing.T) {
+	model := SourceReader{
+		UUID:               types.StringValue(uuid.NewString()),
+		ConnectorUUID:      types.StringValue(uuid.NewString()),
+		ReplicateTruncates: types.BoolValue(true),
+	}
+
+	payload, diags := model.ToAPIModel(t.Context())
+	assert.False(t, diags.HasError())
+	assert.True(t, *payload.Settings.ReplicateTruncates)
+
+	fromAPI, diags := SourceReaderFromAPIModel(t.Context(), openapi.PayloadsSourceReader{
+		Uuid:          payload.Uuid,
+		ConnectorUUID: payload.ConnectorUUID,
+		Settings:      payload.Settings,
+	})
+	assert.False(t, diags.HasError())
+	assert.True(t, fromAPI.ReplicateTruncates.ValueBool())
+
+	// Left out of the config, the setting isn't sent, so a value set in the Artie UI is kept.
+	model.ReplicateTruncates = types.BoolNull()
+	payload, diags = model.ToAPIModel(t.Context())
+	assert.False(t, diags.HasError())
+	assert.Nil(t, payload.Settings.ReplicateTruncates)
+}
+
 func TestSourceReaderToAPIModel_UnknownBackfillBatchSizeIsOmitted(t *testing.T) {
 	// Left out of the config, backfill_batch_size is unknown at create. It must be omitted so the API applies its
 	// default (25,000), not sent as 0, which the reader treats as its own fallback of 5,000.

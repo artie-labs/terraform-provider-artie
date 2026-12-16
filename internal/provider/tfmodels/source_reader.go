@@ -105,6 +105,7 @@ type SourceReader struct {
 	PostgresReplicationSlotOverride types.String `tfsdk:"postgres_replication_slot_override"`
 	PublishViaPartitionRoot         types.Bool   `tfsdk:"publish_via_partition_root"`
 	CompositeTypesAsText            types.Bool   `tfsdk:"composite_types_as_text"`
+	ReplicateTruncates              types.Bool   `tfsdk:"replicate_truncates"`
 	EnableRelationMessageCaching    types.Bool   `tfsdk:"enable_relation_message_caching"`
 	UseFailoverReplicationSlot      types.Bool   `tfsdk:"use_failover_replication_slot"`
 	UseAdvanceOnPrimaryKeepAlive    types.Bool   `tfsdk:"use_advance_on_primary_keep_alive"`
@@ -132,6 +133,7 @@ func (s SourceReader) toAPISettings(ctx context.Context) (openapi.PayloadsSource
 		ReplicationSlotOverride:      stringPointer(s.PostgresReplicationSlotOverride),
 		PublishViaPartitionRoot:      boolPointer(s.PublishViaPartitionRoot),
 		CompositeTypesAsText:         boolPointer(s.CompositeTypesAsText),
+		ReplicateTruncates:           boolPointer(s.ReplicateTruncates),
 		EnableRelationMessageCaching: boolPointer(s.EnableRelationMessageCaching),
 		UseFailoverReplicationSlot:   boolPointer(s.UseFailoverReplicationSlot),
 		UseAdvanceOnPrimaryKeepAlive: boolPointer(s.UseAdvanceOnPrimaryKeepAlive),
@@ -281,6 +283,7 @@ func SourceReaderFromAPIModel(ctx context.Context, apiModel openapi.PayloadsSour
 		PostgresReplicationSlotOverride: types.StringValue(lib.RemovePtr(apiModel.Settings.ReplicationSlotOverride)),
 		PublishViaPartitionRoot:         types.BoolPointerValue(apiModel.Settings.PublishViaPartitionRoot),
 		CompositeTypesAsText:            types.BoolPointerValue(apiModel.Settings.CompositeTypesAsText),
+		ReplicateTruncates:              types.BoolPointerValue(apiModel.Settings.ReplicateTruncates),
 		EnableRelationMessageCaching:    types.BoolPointerValue(apiModel.Settings.EnableRelationMessageCaching),
 		UseFailoverReplicationSlot:      types.BoolPointerValue(apiModel.Settings.UseFailoverReplicationSlot),
 		UseAdvanceOnPrimaryKeepAlive:    types.BoolPointerValue(apiModel.Settings.UseAdvanceOnPrimaryKeepAlive),
