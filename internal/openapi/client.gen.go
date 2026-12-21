@@ -4346,6 +4346,12 @@ type PayloadsSourceReaderSettingsPayload struct {
 	// BackfillDefaults Default backfill tuning for this source reader's tables; a table's own backfill settings take precedence. CockroachDB, Keyspaces, Snowflake and ClickHouse sources ignore it, since their backfills always read in primary key order.
 	BackfillDefaults *PayloadsBackfillDefaultsPayload `json:"backfillDefaults,omitempty"`
 
+	// ClaimCheck Shared source readers on Artie Cloud AWS data planes only: store rows too large for Kafka, up to 50 MiB, in S3 instead of skipping them, for every pipeline on the reader. Turning it on redeploys the reader together with its pipelines; it takes effect once that finishes (see claimCheckApplied).
+	ClaimCheck *bool `json:"claimCheck,omitempty"`
+
+	// ClaimCheckApplied Whether claim check is in effect. It turns on once the shared reader has been redeployed together with every pipeline on it, which turning on claimCheck starts. While claimCheck is on and this is false, the reader still skips rows too large for Kafka.
+	ClaimCheckApplied *bool `json:"claimCheckApplied,omitempty"`
+
 	// CollectionScopedMode MongoDB only: open one change stream per collection. Order is kept within each collection but not across them.
 	CollectionScopedMode *bool `json:"collectionScopedMode,omitempty"`
 
@@ -4532,6 +4538,9 @@ type PayloadsSpecificConfig struct {
 	// IcebergTargetFileSizeMB Iceberg only: target Parquet file size in MB (write.target-file-size-bytes).
 	IcebergTargetFileSizeMB *int `json:"icebergTargetFileSizeMB,omitempty"`
 
+	// OmitSchemaPrefix S3 only: name tables without their schema prefix (orders, not sales_orders); the schema is already in each table's path.
+	OmitSchemaPrefix *bool `json:"omitSchemaPrefix,omitempty"`
+
 	// Schema Destination schema for every table when useSameSchemaAsSource is false.
 	Schema *string `json:"schema,omitempty"`
 
@@ -4540,6 +4549,9 @@ type PayloadsSpecificConfig struct {
 
 	// TableNameSeparator S3, GCS and Delta Lake only: separator between the parts of a table's name in object paths; defaults to /.
 	TableNameSeparator *string `json:"tableNameSeparator,omitempty"`
+
+	// UppercaseTableNames S3 only: uppercase table names (ORDERS, not orders).
+	UppercaseTableNames *bool `json:"uppercaseTableNames,omitempty"`
 
 	// UseSameSchemaAsSource When true, each table goes to a destination schema named after its source schema, with schemaNamePrefix; otherwise every table goes to schema.
 	UseSameSchemaAsSource *bool `json:"useSameSchemaAsSource,omitempty"`
