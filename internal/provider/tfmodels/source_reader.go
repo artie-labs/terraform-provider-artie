@@ -20,6 +20,7 @@ type SourceReaderTable struct {
 	ChildPartitionSchemaName types.String `tfsdk:"child_partition_schema_name"`
 	UnifyAcrossSchemas       types.Bool   `tfsdk:"unify_across_schemas"`
 	UnifyAcrossDatabases     types.Bool   `tfsdk:"unify_across_databases"`
+	SkipNoOpUpdates          types.Bool   `tfsdk:"skip_no_op_updates"`
 }
 
 var SourceReaderTableAttrTypes = map[string]attr.Type{
@@ -31,6 +32,7 @@ var SourceReaderTableAttrTypes = map[string]attr.Type{
 	"child_partition_schema_name": types.StringType,
 	"unify_across_schemas":        types.BoolType,
 	"unify_across_databases":      types.BoolType,
+	"skip_no_op_updates":          types.BoolType,
 }
 
 func (s SourceReaderTable) ToAPIModel(ctx context.Context) (openapi.PayloadsSourceReaderTable, diag.Diagnostics) {
@@ -45,6 +47,7 @@ func (s SourceReaderTable) ToAPIModel(ctx context.Context) (openapi.PayloadsSour
 		IncludeColumns:       colsToInclude,
 		UnifyAcrossSchemas:   boolPointer(s.UnifyAcrossSchemas),
 		UnifyAcrossDatabases: boolPointer(s.UnifyAcrossDatabases),
+		SkipNoOpUpdates:      boolPointer(s.SkipNoOpUpdates),
 	}, diags
 }
 
@@ -77,6 +80,7 @@ func SourceReaderTablesFromAPIModel(ctx context.Context, apiTablesConfig *openap
 				ChildPartitionSchemaName: types.StringValue(""),
 				UnifyAcrossSchemas:       types.BoolValue(lib.RemovePtr(apiTable.UnifyAcrossSchemas)),
 				UnifyAcrossDatabases:     types.BoolValue(lib.RemovePtr(apiTable.UnifyAcrossDatabases)),
+				SkipNoOpUpdates:          types.BoolValue(lib.RemovePtr(apiTable.SkipNoOpUpdates)),
 			}
 		}
 	}
