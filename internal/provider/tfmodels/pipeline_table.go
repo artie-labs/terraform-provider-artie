@@ -133,6 +133,7 @@ type Table struct {
 	RangeOnSingleColumnIndex types.Bool   `tfsdk:"range_on_single_column_index"`
 	SkipBackfill             types.Bool   `tfsdk:"skip_backfill"`
 	SkipNoOpUpdates          types.Bool   `tfsdk:"skip_no_op_updates"`
+	MSMFlushCount            types.Int64  `tfsdk:"msm_flush_count"`
 }
 
 var TableAttrTypes = map[string]attr.Type{
@@ -166,6 +167,7 @@ var TableAttrTypes = map[string]attr.Type{
 	"range_on_single_column_index": types.BoolType,
 	"skip_backfill":                types.BoolType,
 	"skip_no_op_updates":           types.BoolType,
+	"msm_flush_count":              types.Int64Type,
 }
 
 func (t Table) ToAPIModel(ctx context.Context) (openapi.PayloadsTablePayload, diag.Diagnostics) {
@@ -263,6 +265,7 @@ func (t Table) ToAPIModel(ctx context.Context) (openapi.PayloadsTablePayload, di
 			RangeOnSingleColumnIndex:   boolPointer(t.RangeOnSingleColumnIndex),
 			SkipBackfill:               boolPointer(t.SkipBackfill),
 			SkipNoOpUpdates:            boolPointer(t.SkipNoOpUpdates),
+			MsmFlushCount:              int64ToIntPointer(t.MSMFlushCount),
 		},
 	}, diags
 }
@@ -358,6 +361,7 @@ func TablesFromAPIModel(ctx context.Context, apiModelTables []openapi.PayloadsTa
 			RangeOnSingleColumnIndex: boolPointerValueOrFalse(settings.RangeOnSingleColumnIndex),
 			SkipBackfill:             boolPointerValueOrFalse(settings.SkipBackfill),
 			SkipNoOpUpdates:          boolPointerValueOrFalse(settings.SkipNoOpUpdates),
+			MSMFlushCount:            types.Int64Value(int64(lib.RemovePtr(settings.MsmFlushCount))),
 		}
 	}
 

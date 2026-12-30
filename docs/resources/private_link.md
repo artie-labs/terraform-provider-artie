@@ -3,12 +3,12 @@
 page_title: "artie_private_link Resource - terraform-provider-artie"
 subcategory: ""
 description: |-
-  Artie PrivateLink connection resource. This resource represents a Private Link connection to Artie: AWS PrivateLink (set vpc_service_name and az_ids) or Azure Private Link (set private_link_service_alias). The data plane decides which cloud is used.
+  Artie PrivateLink connection resource. This resource represents a Private Link connection to Artie: AWS PrivateLink (set vpc_service_name and az_ids) or Azure Private Link (set private_link_service_alias). The data plane decides which cloud is used. Target fields (vpc_service_name, az_ids, private_link_service_alias) and data_plane_name are only editable in place while the connection is under review or errored with no endpoint; changing them afterward plans a replacement, which requires detaching any connectors or source readers using the connection first (and on AWS, create_before_destroy cannot reuse the same vpc_service_name in the same region while the old connection still exists).
 ---
 
 # artie_private_link (Resource)
 
-Artie PrivateLink connection resource. This resource represents a Private Link connection to Artie: AWS PrivateLink (set `vpc_service_name` and `az_ids`) or Azure Private Link (set `private_link_service_alias`). The data plane decides which cloud is used.
+Artie PrivateLink connection resource. This resource represents a Private Link connection to Artie: AWS PrivateLink (set `vpc_service_name` and `az_ids`) or Azure Private Link (set `private_link_service_alias`). The data plane decides which cloud is used. Target fields (`vpc_service_name`, `az_ids`, `private_link_service_alias`) and `data_plane_name` are only editable in place while the connection is `under review` or `errored` with no endpoint; changing them afterward plans a replacement, which requires detaching any connectors or source readers using the connection first (and on AWS, `create_before_destroy` cannot reuse the same `vpc_service_name` in the same region while the old connection still exists).
 
 ## Example Usage
 
@@ -37,10 +37,10 @@ resource "artie_private_link" "azure" {
 
 ### Optional
 
-- `az_ids` (List of String) AWS only: list of Availability Zone IDs where the PrivateLink endpoint is available (e.g., ["use1-az1", "use1-az2"]). Required with `vpc_service_name` for AWS; conflicts with `private_link_service_alias`.
-- `data_plane_name` (String) The data plane name associated with this PrivateLink connection. If not provided, it will be computed by the server.
-- `private_link_service_alias` (String) Azure only: the alias of the Private Link Service to connect to. Conflicts with `vpc_service_name` and `az_ids`.
-- `vpc_service_name` (String) AWS only: the VPC endpoint service name for Artie's service (e.g., com.amazonaws.vpce.us-east-1.vpce-svc-xxxxx). Required with `az_ids` for AWS; conflicts with `private_link_service_alias`.
+- `az_ids` (List of String) AWS only: list of Availability Zone IDs where the PrivateLink endpoint is available (e.g., ["use1-az1", "use1-az2"]). Required with `vpc_service_name` for AWS; conflicts with `private_link_service_alias`. Only editable in place while the connection is under review or errored with no endpoint; otherwise changing this (including reordering) forces a new connection.
+- `data_plane_name` (String) The data plane name associated with this PrivateLink connection. If not provided, the company's default data plane is used and this reads back as `""`; setting a name explicitly on a provisioned default-plane connection forces a replacement. Only editable in place while the connection is under review or errored with no endpoint; otherwise changing this forces a new connection. Terraform deletes the old resource before the new data plane is validated, so a wrong name leaves it deleted; add `lifecycle { prevent_destroy = true }` to block replacements entirely. If an administrator moved this resource to another data plane, update `data_plane_name` to match before applying, or Terraform will recreate it in the old one.
+- `private_link_service_alias` (String) Azure only: the alias of the Private Link Service to connect to. Conflicts with `vpc_service_name` and `az_ids`. Only editable in place while the connection is under review or errored with no endpoint; otherwise changing this forces a new connection.
+- `vpc_service_name` (String) AWS only: the VPC endpoint service name for Artie's service (e.g., com.amazonaws.vpce.us-east-1.vpce-svc-xxxxx). Required with `az_ids` for AWS; conflicts with `private_link_service_alias`. Only editable in place while the connection is under review or errored with no endpoint; otherwise changing this forces a new connection.
 
 ### Read-Only
 

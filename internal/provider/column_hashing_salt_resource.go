@@ -8,12 +8,14 @@ import (
 	"terraform-provider-artie/internal/openapi"
 	"terraform-provider-artie/internal/provider/tfmodels"
 
+	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 )
 
@@ -56,7 +58,8 @@ func (r *ColumnHashingSaltResource) Schema(ctx context.Context, req resource.Sch
 				Computed:            true,
 				Sensitive:           true,
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace(), stringplanmodifier.UseStateForUnknown()},
-				MarkdownDescription: "The salt value used when hashing column values. If omitted, Artie will generate a strong random salt. This value is sensitive and cannot be rotated in place; changing it forces replacement.",
+				Validators:          []validator.String{stringvalidator.LengthAtLeast(1)},
+				MarkdownDescription: "The salt value used when hashing column values. If omitted, Artie will generate a strong random salt; leave it out rather than setting it to `\"\"`. This value is sensitive and cannot be rotated in place; changing it forces replacement.",
 			},
 		},
 	}

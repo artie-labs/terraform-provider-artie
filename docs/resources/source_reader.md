@@ -76,7 +76,7 @@ resource "artie_source_reader" "mssql_trn_reader" {
 - `message_compression` (String) When set to `gzip`, large Kafka messages produced by this source reader will be gzip-compressed before being sent. Transfer must be deployed with decompression support before enabling this. Valid values: `gzip` or omit/empty to disable.
 - `mongodb_deployment_scoped_mode` (Boolean) If set to true, Artie reads one change stream for the whole MongoDB cluster instead of one per database, so a pipeline can include collections from several databases. Each table's `schema` should be set to the collection's database. Pipelines can then set `use_same_schema_as_source` to write each database to its own destination schema. This is only applicable if the source type is MongoDB. Defaults to false.
 - `mssql_replication_method` (String) If unset, we will use the default replication method (Capture Instances). Other values: `change_tracking`, `trn_log_backup`. This is only applicable if the source type is Microsoft SQL Server.
-- `name` (String) An optional human-readable label for this source reader.
+- `name` (String) An optional human-readable label for this source reader. If left out, it keeps the value already saved on the source reader; set it to `""` to clear it.
 - `one_topic_per_schema` (Boolean) If set to true, Artie will write all incoming CDC events into a single Kafka topic per schema. This is currently only supported if your source is Oracle and your account has this feature enabled.
 - `oracle_container_name` (String) The name of the container (pluggable database) if the source type is Oracle and you are using a container database.
 - `oracle_snapshot_service_name` (String) The service name backfills use on the connector's `snapshot_host`, when the replica (for example an Active Data Guard standby) has a different service name from `database_name`. Ignored when the connector has no `snapshot_host`. This is only applicable if the source type is Oracle.
@@ -103,10 +103,10 @@ Required:
 
 Optional:
 
-- `child_partition_schema_name` (String, Deprecated) If the source table is partitioned and its child partitions are in a different schema, this should specify the name of that schema.
+- `child_partition_schema_name` (String, Deprecated) Deprecated: this field is no longer used and is ignored by the API; it must be left unset or empty. It will be removed in a future version.
 - `columns_to_exclude` (List of String) An optional list of columns to exclude from CDC events. This cannot be used if `columns_to_include` is also specified.
 - `columns_to_include` (List of String) An optional list of columns to include in CDC events. If not provided, all columns will be included. This cannot be used if `columns_to_exclude` is also specified.
-- `is_partitioned` (Boolean, Deprecated) If the source table is partitioned, set this to true and we will ingest data from all of its partitions.
+- `is_partitioned` (Boolean, Deprecated) Deprecated: this field is no longer used and is ignored by the API; it must be left unset or false. It will be removed in a future version.
 - `schema` (String) The name of the schema the table belongs to in the source database. This must be specified if your source database uses schemas (such as PostgreSQL), e.g. `public`. For a MongoDB source reader with `mongodb_deployment_scoped_mode` set to true, this is the collection's database.
 - `unify_across_databases` (Boolean) This should be set to true for any tables that you intend to unify across databases in any pipeline that uses this source reader. This is only applicable if the source reader has `enable_unify_across_databases` set to true and `databases_to_unify` filled.
 - `unify_across_schemas` (Boolean) This should be set to true for any tables that you intend to unify across schemas in any pipeline that uses this source reader. This is only applicable if the source reader has `enable_unify_across_schemas` set to true.

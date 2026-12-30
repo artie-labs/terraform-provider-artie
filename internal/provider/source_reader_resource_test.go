@@ -7,11 +7,14 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"terraform-provider-artie/internal/provider/tfmodels"
 )
@@ -319,4 +322,125 @@ func TestArchiveConnectorPlanModifier(t *testing.T) {
 	// Set in the config, including to a share created in the same apply
 	assert.Equal(t, archive, plan(archive, types.StringValue(""), trn, trn))
 	assert.True(t, plan(types.StringUnknown(), archive, trn, trn).IsUnknown())
+}
+
+func TestSourceReaderNameSchemaAndPlanModifier(t *testing.T) {
+	ctx := t.Context()
+	var schemaResp resource.SchemaResponse
+	(&SourceReaderResource{}).Schema(ctx, resource.SchemaRequest{}, &schemaResp)
+
+	attr, ok := schemaResp.Schema.Attributes["name"].(schema.StringAttribute)
+	assert.True(t, ok)
+	assert.True(t, attr.IsOptional())
+	assert.True(t, attr.IsComputed())
+
+	plan := func(config, state, initialPlan types.String) types.String {
+		var priorState tfsdk.State
+		if !state.IsNull() {
+			priorState = tfsdk.State{Schema: schemaResp.Schema, Raw: tftypes.NewValue(schemaResp.Schema.Type().TerraformType(ctx), nil)}
+			assert.False(t, priorState.SetAttribute(ctx, path.Root("name"), state).HasError())
+		}
+		req := planmodifier.StringRequest{
+			Path:        path.Root("name"),
+			State:       priorState,
+			ConfigValue: config,
+			StateValue:  state,
+			PlanValue:   initialPlan,
+		}
+		resp := &planmodifier.StringResponse{PlanValue: initialPlan}
+		for _, modifier := range attr.StringPlanModifiers() {
+			modifier.PlanModifyString(ctx, req, resp)
+			assert.False(t, resp.Diagnostics.HasError())
+			req.PlanValue = resp.PlanValue
+		}
+		return resp.PlanValue
+	}
+	{
+		// Create with name omitted: stays unknown so apply can store ""
+		assert.True(t, plan(types.StringNull(), types.StringNull(), types.StringUnknown()).IsUnknown())
+	}
+	{
+		// Update with name omitted and "" in state: keeps "" (no diff)
+		assert.Equal(t, types.StringValue(""), plan(types.StringNull(), types.StringValue(""), types.StringUnknown()))
+	}
+	{
+		// Update with name omitted and a saved name in state: keeps the saved name
+		assert.Equal(t, types.StringValue("Orders reader"), plan(types.StringNull(), types.StringValue("Orders reader"), types.StringUnknown()))
+	}
+	{
+		// Explicit "" clears a saved name
+		assert.Equal(t, types.StringValue(""), plan(types.StringValue(""), types.StringValue("Orders reader"), types.StringValue("")))
+	}
+}
+
+func TestSourceReaderDeprecatedTableFieldValidators(t *testing.T) {
+	ctx := t.Context()
+	var schemaResp resource.SchemaResponse
+	(&SourceReaderResource{}).Schema(ctx, resource.SchemaRequest{}, &schemaResp)
+
+	tablesAttr, ok := schemaResp.Schema.Attributes["tables"].(schema.MapNestedAttribute)
+	require.True(t, ok)
+
+	isPartitionedAttr, ok := tablesAttr.NestedObject.Attributes["is_partitioned"].(schema.BoolAttribute)
+	require.True(t, ok)
+	require.NotEmpty(t, isPartitionedAttr.Validators)
+
+	childSchemaAttr, ok := tablesAttr.NestedObject.Attributes["child_partition_schema_name"].(schema.StringAttribute)
+	require.True(t, ok)
+	require.NotEmpty(t, childSchemaAttr.Validators)
+
+	validateBool := func(val types.Bool) *validator.BoolResponse {
+		resp := &validator.BoolResponse{}
+		req := validator.BoolRequest{
+			Path:        path.Root("tables").AtMapKey("public.orders").AtName("is_partitioned"),
+			ConfigValue: val,
+		}
+		for _, v := range isPartitionedAttr.Validators {
+			v.ValidateBool(ctx, req, resp)
+		}
+		return resp
+	}
+
+	validateString := func(val types.String) *validator.StringResponse {
+		resp := &validator.StringResponse{}
+		req := validator.StringRequest{
+			Path:        path.Root("tables").AtMapKey("public.orders").AtName("child_partition_schema_name"),
+			ConfigValue: val,
+		}
+		for _, v := range childSchemaAttr.Validators {
+			v.ValidateString(ctx, req, resp)
+		}
+		return resp
+	}
+
+	{
+		// Unset, unknown, or explicit false keeps working for existing configs and imports.
+		assert.False(t, validateBool(types.BoolNull()).Diagnostics.HasError())
+		assert.False(t, validateBool(types.BoolUnknown()).Diagnostics.HasError())
+		assert.False(t, validateBool(types.BoolValue(false)).Diagnostics.HasError())
+	}
+	{
+		resp := validateBool(types.BoolValue(true))
+		require.True(t, resp.Diagnostics.HasError())
+		assert.Contains(t, resp.Diagnostics.Errors()[0].Detail(), `tables["public.orders"].is_partitioned`)
+		assert.Contains(t, resp.Diagnostics.Errors()[0].Detail(), "ignored")
+	}
+	{
+		// Unset, unknown, or explicit empty string keeps working for existing configs and imports.
+		assert.False(t, validateString(types.StringNull()).Diagnostics.HasError())
+		assert.False(t, validateString(types.StringUnknown()).Diagnostics.HasError())
+		assert.False(t, validateString(types.StringValue("")).Diagnostics.HasError())
+	}
+	{
+		resp := validateString(types.StringValue("partitions"))
+		require.True(t, resp.Diagnostics.HasError())
+		assert.Contains(t, resp.Diagnostics.Errors()[0].Detail(), `tables["public.orders"].child_partition_schema_name`)
+		assert.Contains(t, resp.Diagnostics.Errors()[0].Detail(), "ignored")
+	}
+	{
+		resp := validateString(types.StringValue(" "))
+		require.True(t, resp.Diagnostics.HasError())
+		assert.Contains(t, resp.Diagnostics.Errors()[0].Detail(), `tables["public.orders"].child_partition_schema_name`)
+		assert.Contains(t, resp.Diagnostics.Errors()[0].Detail(), "ignored")
+	}
 }

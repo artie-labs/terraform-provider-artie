@@ -334,3 +334,43 @@ func TestTableRangeOnSingleColumnIndexRoundTrip(t *testing.T) {
 		assert.Equal(t, types.BoolValue(false), tables["offers"].RangeOnSingleColumnIndex)
 	}
 }
+
+func TestTableMSMFlushCountRoundTrip(t *testing.T) {
+	{
+		// Positive and explicit 0 values are sent and read back as set.
+		for _, val := range []int64{0, 5} {
+			apiTable, diags := Table{
+				Name:          types.StringValue("events"),
+				Schema:        types.StringValue("public"),
+				MSMFlushCount: types.Int64Value(val),
+			}.ToAPIModel(t.Context())
+			assert.False(t, diags.HasError(), "unexpected diagnostics: %v", diags)
+			assert.Equal(t, ptr(int(val)), apiTable.AdvancedSettings.MsmFlushCount)
+
+			apiTables, err := ValidationTables(&[]openapi.PayloadsTablePayload{apiTable})
+			assert.NoError(t, err)
+			tables, diags := TablesFromAPIModel(t.Context(), apiTables)
+			assert.False(t, diags.HasError(), "unexpected diagnostics: %v", diags)
+			assert.Equal(t, types.Int64Value(val), tables["public.events"].MSMFlushCount)
+		}
+	}
+	{
+		// Unknown/null is omitted from the request so the server keeps its stored value.
+		for _, val := range []types.Int64{types.Int64Unknown(), types.Int64Null()} {
+			apiTable, diags := Table{Name: types.StringValue("events"), MSMFlushCount: val}.ToAPIModel(t.Context())
+			assert.False(t, diags.HasError(), "unexpected diagnostics: %v", diags)
+			assert.Nil(t, apiTable.AdvancedSettings.MsmFlushCount)
+
+			body, err := json.Marshal(apiTable)
+			assert.NoError(t, err)
+			assert.NotContains(t, string(body), "msmFlushCount")
+		}
+	}
+	{
+		// Absent in the API response reads back as 0, not null.
+		apiTables := []openapi.PayloadsTable{{Uuid: ptr(uuid.New()), Name: ptr("events"), AdvancedSettings: &openapi.PayloadsTableAdvancedSettings{}}}
+		tables, diags := TablesFromAPIModel(t.Context(), apiTables)
+		assert.False(t, diags.HasError(), "unexpected diagnostics: %v", diags)
+		assert.Equal(t, types.Int64Value(0), tables["events"].MSMFlushCount)
+	}
+}

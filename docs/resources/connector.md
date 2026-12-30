@@ -198,7 +198,7 @@ resource "artie_connector" "fsx_log_backups" {
 - `motherduck_config` (Attributes) This should be filled out if the connector type is `motherduck`. (see [below for nested schema](#nestedatt--motherduck_config))
 - `mssql_config` (Attributes) This should be filled out if the connector type is `mssql`. (see [below for nested schema](#nestedatt--mssql_config))
 - `mysql_config` (Attributes) This should be filled out if the connector type is `mysql`. (see [below for nested schema](#nestedatt--mysql_config))
-- `name` (String) An optional human-readable label for this connector.
+- `name` (String) An optional human-readable label for this connector. If left out, it keeps the value already saved on the connector; set it to `""` to clear it.
 - `oracle_config` (Attributes) This should be filled out if the connector type is `oracle`. (see [below for nested schema](#nestedatt--oracle_config))
 - `planetscale_config` (Attributes) This should be filled out if the connector type is `planetscale`. We always connect to PlanetScale over TLS. (see [below for nested schema](#nestedatt--planetscale_config))
 - `postgresql_config` (Attributes) This should be filled out if the connector type is `postgresql`. (see [below for nested schema](#nestedatt--postgresql_config))
