@@ -119,6 +119,43 @@ func TestSourceReaderArchiveConnectorRoundTrip(t *testing.T) {
 	assert.Equal(t, "", fromAPI.ArchiveConnectorUUID.ValueString())
 }
 
+func TestSourceReaderTableSkipNoOpUpdates(t *testing.T) {
+	{
+		// Explicit true and false are sent and read back as set.
+		for _, val := range []bool{true, false} {
+			apiTable, diags := SourceReaderTable{
+				Name:            types.StringValue("orders"),
+				Schema:          types.StringValue("public"),
+				SkipNoOpUpdates: types.BoolValue(val),
+			}.ToAPIModel(t.Context())
+			assert.False(t, diags.HasError(), "unexpected diagnostics: %v", diags)
+			assert.Equal(t, val, *apiTable.SkipNoOpUpdates)
+
+			tablesMap, diags := SourceReaderTablesFromAPIModel(t.Context(), &openapi.PayloadsSourceReaderTablesConfig{"public.orders": apiTable})
+			assert.False(t, diags.HasError(), "unexpected diagnostics: %v", diags)
+			tables := map[string]SourceReaderTable{}
+			assert.False(t, tablesMap.ElementsAs(t.Context(), &tables, false).HasError())
+			assert.Equal(t, types.BoolValue(val), tables["public.orders"].SkipNoOpUpdates)
+		}
+	}
+	{
+		// Unknown or null is left out of the request, so the API keeps its stored value.
+		for _, val := range []types.Bool{types.BoolUnknown(), types.BoolNull()} {
+			apiTable, diags := SourceReaderTable{Name: types.StringValue("orders"), SkipNoOpUpdates: val}.ToAPIModel(t.Context())
+			assert.False(t, diags.HasError(), "unexpected diagnostics: %v", diags)
+			assert.Nil(t, apiTable.SkipNoOpUpdates)
+		}
+	}
+	{
+		// Absent in the API response reads back as false, not null.
+		tablesMap, diags := SourceReaderTablesFromAPIModel(t.Context(), &openapi.PayloadsSourceReaderTablesConfig{"orders": {Name: ptr("orders")}})
+		assert.False(t, diags.HasError(), "unexpected diagnostics: %v", diags)
+		tables := map[string]SourceReaderTable{}
+		assert.False(t, tablesMap.ElementsAs(t.Context(), &tables, false).HasError())
+		assert.Equal(t, types.BoolValue(false), tables["orders"].SkipNoOpUpdates)
+	}
+}
+
 func TestSourceReaderOracleSnapshotServiceNameRoundTrip(t *testing.T) {
 	model := SourceReader{
 		UUID:                      types.StringValue(uuid.NewString()),
